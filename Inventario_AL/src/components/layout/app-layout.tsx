@@ -1,0 +1,34 @@
+import { SidebarProvider } from "@/components/ui/sidebar"
+import { ThemeProvider } from "@/components/ui/theme-provider"
+import { AppSidebar } from "@/components/layout/app-sidebar"
+import { Header } from "@/components/layout/header"
+import { useLocation } from "react-router-dom"
+import { ToastContainer } from "react-toastify"
+
+interface AppLayoutProps {
+  children: React.ReactNode
+}
+
+export function AppLayout({ children }: AppLayoutProps) {
+  const location = useLocation()
+  const noSidebarRoutes = ["/", "/auth/register"] 
+
+  const showSidebar = !noSidebarRoutes.includes(location.pathname)
+
+  return (
+    <ThemeProvider defaultTheme="light" storageKey="RK">
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full bg-background">
+          {showSidebar && <AppSidebar />}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {showSidebar && <Header />}
+            <main className="flex-1 overflow-y-auto">
+              {children}
+            </main>
+          </div>
+          <ToastContainer />
+        </div>
+      </SidebarProvider>
+    </ThemeProvider>
+  )
+}
