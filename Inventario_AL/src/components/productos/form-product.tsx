@@ -260,7 +260,8 @@ export default function FormProductos({
         </CardContent>
       </Card>
 
-      {mensaje && <p className="text-center text-sm font-medium">{mensaje}</p>}
+      {mensaje && <p className="text-center text-sm font-medium text-red-600 ">{mensaje}</p>}
+      
 
       <div className="flex gap-3 pt-4 border-t">
         <Button type="button" variant="outline" className="flex-1" onClick={onClose}>

@@ -32,6 +32,13 @@ const ToastService = {
       autoClose: 3000,
       theme: "colored",
     }),
+
+    confirm: (mensaje: string) =>
+    toast.success(mensaje, {
+      position: "bottom-right",
+      autoClose: 3000,
+      theme: "colored",
+    }),
 };
 
 export default ToastService;

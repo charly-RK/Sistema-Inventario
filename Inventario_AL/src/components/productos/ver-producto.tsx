@@ -17,7 +17,10 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-800 text-center border-b pb-4">
+          <DialogTitle
+            className="text-2xl font-bold text-center border-b pb-4"
+            style={{ color: "hsl(var(--foreground))" }}
+          >
             Detalles del Producto
           </DialogTitle>
         </DialogHeader>
@@ -25,7 +28,13 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-2">
           {/* Sección de Imagen */}
           <div className="space-y-4">
-            <div className="relative aspect-square rounded-2xl overflow-hidden border-2 border-gray-200 bg-gray-50">
+            <div
+              className="relative aspect-square rounded-2xl overflow-hidden border-2"
+              style={{
+                borderColor: "hsl(var(--border))",
+                backgroundColor: "hsl(var(--card))",
+              }}
+            >
               <img
                 src={
                   producto?.imagenes?.[0]?.url
@@ -39,7 +48,7 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
               />
             </div>
             
-            {/* Miniaturas de imágenes adicionales (si existen) */}
+            {/* Miniaturas */}
             {producto.imagenes && producto.imagenes.length > 1 && (
               <div className="flex gap-2 overflow-x-auto py-2">
                 {producto.imagenes.slice(1).map((imagen: any, index: number) => (
@@ -47,7 +56,10 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
                     key={index}
                     src={imagen.url.startsWith("http") ? imagen.url : `http://localhost:5000${imagen.url}`}
                     alt={`${producto.nombre} ${index + 2}`}
-                    className="w-16 h-16 object-cover rounded-lg border cursor-pointer hover:border-primary transition-colors"
+                    className="w-16 h-16 object-cover rounded-lg border cursor-pointer transition-colors"
+                    style={{
+                      borderColor: "hsl(var(--border))",
+                    }}
                   />
                 ))}
               </div>
@@ -58,21 +70,45 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
           <div className="space-y-6">
             {/* Header del Producto */}
             <div className="space-y-3">
-              <h1 className="text-3xl font-bold text-gray-900">{producto.nombre}</h1>
+              <h1
+                className="text-3xl font-bold"
+                style={{ color: "hsl(var(--foreground))" }}
+              >
+                {producto.nombre}
+              </h1>
               <div className="flex items-center gap-3">
-                <Badge variant="secondary" className="text-sm px-3 py-1">
+                <Badge
+                  variant="secondary"
+                  className="text-sm px-3 py-1"
+                  style={{
+                    color: "hsl(var(--secondary-foreground))",
+                    backgroundColor: "hsl(var(--secondary))",
+                  }}
+                >
                   {producto.categoria_nombre}
                 </Badge>
                 <Badge
-                  className={`
-                    text-sm px-3 py-1 font-medium
-                    ${producto.estado.toLowerCase().includes("exhib")
-                      ? "bg-blue-100 text-blue-800 border-blue-200"
-                      : producto.estado.toLowerCase().includes("bodega")
-                        ? "bg-green-100 text-green-800 border-green-200"
-                        : "bg-gray-100 text-gray-800 border-gray-200"
-                    }
-                  `}
+                  className={`text-sm px-3 py-1 font-medium`}
+                  style={{
+                    color:
+                      producto.estado.toLowerCase().includes("exhib")
+                        ? "hsl(var(--primary-foreground))"
+                        : producto.estado.toLowerCase().includes("bodega")
+                          ? "hsl(var(--secondary-foreground))"
+                          : "hsl(var(--muted-foreground))",
+                    backgroundColor:
+                      producto.estado.toLowerCase().includes("exhib")
+                        ? "hsl(var(--primary))"
+                        : producto.estado.toLowerCase().includes("bodega")
+                          ? "hsl(var(--success-light))"
+                          : "hsl(var(--muted))",
+                    borderColor:
+                      producto.estado.toLowerCase().includes("exhib")
+                        ? "hsl(var(--primary))"
+                        : producto.estado.toLowerCase().includes("bodega")
+                          ? "hsl(var(--success))"
+                          : "hsl(var(--border))",
+                  }}
                 >
                   {producto.estado}
                 </Badge>
@@ -82,26 +118,33 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
             <Separator />
 
             {/* Información Principal */}
-            <Card className="bg-gradient-to-br from-gray-50 to-white border-gray-200">
+            <Card
+              className="border"
+              style={{
+                borderColor: "hsl(var(--border))",
+                backgroundColor: "hsl(var(--card))",
+                color: "hsl(var(--card-foreground))",
+              }}
+            >
               <CardContent className="p-4">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div className="space-y-1">
-                    <p className="text-gray-500 font-medium">Marca</p>
-                    <p className="text-gray-900 font-semibold">{producto.marca}</p>
+                    <p style={{ color: "hsl(var(--muted-foreground))" }} className="font-medium">Marca</p>
+                    <p style={{ color: "hsl(var(--foreground))" }} className="font-semibold">{producto.marca}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-gray-500 font-medium">Modelo</p>
-                    <p className="text-gray-900 font-semibold">{producto.modelo}</p>
+                    <p style={{ color: "hsl(var(--muted-foreground))" }} className="font-medium">Modelo</p>
+                    <p style={{ color: "hsl(var(--foreground))" }} className="font-semibold">{producto.modelo}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-gray-500 font-medium">Precio</p>
-                    <p className="text-2xl font-bold text-green-600">${producto.precio}</p>
+                    <p style={{ color: "hsl(var(--muted-foreground))" }} className="font-medium">Precio</p>
+                    <p style={{ color: "hsl(var(--success))" }} className="text-2xl font-bold">${producto.precio}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-gray-500 font-medium">Stock Disponible</p>
+                    <p style={{ color: "hsl(var(--muted-foreground))" }} className="font-medium">Stock Disponible</p>
                     <div className="flex items-center gap-2">
-                      <p className="text-xl font-bold text-gray-900">{producto.cantidad_disponible}</p>
-                      <span className="text-gray-500">unidades</span>
+                      <p style={{ color: "hsl(var(--foreground))" }} className="text-xl font-bold">{producto.cantidad_disponible}</p>
+                      <span style={{ color: "hsl(var(--muted-foreground))" }}>unidades</span>
                     </div>
                   </div>
                 </div>
@@ -109,33 +152,32 @@ export default function VerProducto({ open, onOpenChange, producto }: VerProduct
             </Card>
 
             {/* Descripción */}
-            <Card className="border-gray-200">
+            <Card className="border" style={{ borderColor: "hsl(var(--border))", backgroundColor: "hsl(var(--card))", color: "hsl(var(--card-foreground))" }}>
               <CardContent className="p-4">
-                <h3 className="font-semibold text-gray-800 mb-3 text-lg">Descripción</h3>
-                <p className="text-gray-600 leading-relaxed text-sm">
+                <h3 style={{ color: "hsl(var(--foreground))" }} className="font-semibold mb-3 text-lg">Descripción</h3>
+                <p style={{ color: "hsl(var(--muted-foreground))" }} className="leading-relaxed text-sm">
                   {producto.descripcion || "No hay descripción disponible para este producto."}
                 </p>
               </CardContent>
             </Card>
 
             {/* Información Adicional */}
-            <Card className="border-gray-200">
+            <Card className="border" style={{ borderColor: "hsl(var(--border))", backgroundColor: "hsl(var(--card))", color: "hsl(var(--card-foreground))" }}>
               <CardContent className="p-4">
-                <h3 className="font-semibold text-gray-800 mb-3 text-lg">Información Adicional</h3>
+                <h3 style={{ color: "hsl(var(--foreground))" }} className="font-semibold mb-3 text-lg">Información Adicional</h3>
                 <div className="grid grid-cols-1 gap-2 text-sm">
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-500">SKU</span>
-                    <span className="font-medium text-gray-900">{producto.sku || "N/A"}</span>
+                  <div className="flex justify-between py-2 border-b" style={{ borderColor: "hsl(var(--border))" }}>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>SKU</span>
+                    <span style={{ color: "hsl(var(--foreground))" }} className="font-medium">{producto.sku || "N/A"}</span>
                   </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100">
-                    <span className="text-gray-500">Código de Barras</span>
-                    <span className="font-medium text-gray-900">{producto.codigo_barras || "N/A"}</span>
+                  <div className="flex justify-between py-2 border-b" style={{ borderColor: "hsl(var(--border))" }}>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Código de Barras</span>
+                    <span style={{ color: "hsl(var(--foreground))" }} className="font-medium">{producto.codigo_barras || "N/A"}</span>
                   </div>
                   <div className="flex justify-between py-2">
-                    <span className="text-gray-500">Fecha de Creación</span>
-                    <span className="font-medium text-gray-900">
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Fecha de Creación</span>
+                    <span style={{ color: "hsl(var(--foreground))" }} className="font-medium">
                       {producto.fecha_creacion ? new Date(producto.fecha_creacion).toLocaleString("es-EC") : "N/A"}
-
                     </span>
                   </div>
                 </div>

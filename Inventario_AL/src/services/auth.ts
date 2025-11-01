@@ -27,3 +27,15 @@ export const loginUsuario = async (correo: string, contraseña: string) => {
     return { success: false, message: 'Error en la conexión con el servidor' };
   }
 };
+
+
+export const getUsuarioActual = () => {
+  try {
+    const usuarioStr = localStorage.getItem("usuario");
+    if (!usuarioStr) return null;
+    return JSON.parse(usuarioStr);
+  } catch (error) {
+    console.error("Error al obtener usuario del localStorage:", error);
+    return null;
+  }
+};

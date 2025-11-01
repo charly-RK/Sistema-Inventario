@@ -19,6 +19,8 @@ export default function LoginForm() {
 
     if (data.success && data.token) {
       localStorage.setItem("token", data.token);
+      localStorage.setItem("usuario", JSON.stringify(data.usuario));
+
 
       ToastService.success(`Bienvenido, ${data.usuario.nombre}! 👋`);
 

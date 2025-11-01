@@ -3,7 +3,7 @@ const Product = require('../models/productosModel');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-/*const HOST = process.env.HOST || "http://localhost:5000"; */
+
 
 // Configurar Multer para guardar imágenes en /uploads
 const storage = multer.diskStorage({
@@ -27,7 +27,6 @@ const createProduct = async (req, res) => {
   try {
     const { nombre, marca, modelo, precio, descripcion, estado, cantidad_disponible, id_categoria } = req.body;
 
-    // Construir URLs de las imágenes si hay archivos subidos
     const imagenes = req.files?.map((file, index) => `/uploads/${file.filename}`) || [];
     /*const imagenes = req.files?.map((file, index) => `${HOST}/uploads/${file.filename}`) || [];*/
 
