@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ShoppingCart,
   TrendingUp,
+  FileText,
   AlertTriangle
 } from "lucide-react"
 import { NavLink, useLocation } from "react-router-dom"
@@ -42,9 +43,10 @@ import {
 
 const mainItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Productos", url: "/productos", icon: Package },
   { title: "Inventario", url: "/inventario", icon: Warehouse },
+  { title: "Productos", url: "/productos", icon: Package },
   { title: "Proveedores", url: "/proveedores", icon: Truck },
+  { title: "Facturas", url: "/facturas", icon: FileText },
   { title: "Usuarios", url: "/usuarios", icon: Users },
   { title: "Historial", url: "/historial", icon: History },
   { title: "Notificaciones", url: "/notificaciones", icon: Bell },

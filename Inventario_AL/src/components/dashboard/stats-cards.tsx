@@ -43,40 +43,56 @@ function StatsCard({ title, value, change, changeType, icon, description }: Stat
   )
 }
 
-export function StatsCards() {
+interface StatsCardsProps {
+  totalProductos?: number;
+  ventasMes?: {
+    total: number;
+    transacciones: number;
+    cambio: string;
+  };
+  stockBajo?: number;
+}
+
+export function StatsCards({ totalProductos = 0, ventasMes, stockBajo = 0 }: StatsCardsProps) {
+  const cambioVentas = ventasMes?.cambio ? parseFloat(ventasMes.cambio) : 0;
+  const cambioType = cambioVentas > 0 ? "positive" : cambioVentas < 0 ? "negative" : "neutral";
+  const cambioText = cambioVentas !== 0 
+    ? `${cambioVentas > 0 ? '+' : ''}${cambioVentas.toFixed(1)}% vs mes anterior`
+    : "Sin cambios";
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <StatsCard
         title="Productos Total"
-        value="1,284"
-        change="+12% vs mes anterior"
-        changeType="positive"
+        value={totalProductos.toLocaleString()}
+        change="Total en inventario"
+        changeType="neutral"
         icon={<Package className="h-4 w-4" />}
         description="En exhibición y bodega"
       />
       <StatsCard
         title="Ventas del Mes"
-        value="$89,432"
-        change="+23% vs mes anterior"
-        changeType="positive"
+        value={`$${ventasMes?.total.toLocaleString("es-ES", { minimumFractionDigits: 2 }) || "0"}`}
+        change={cambioText}
+        changeType={cambioType}
         icon={<DollarSign className="h-4 w-4" />}
-        description="156 transacciones"
+        description={`${ventasMes?.transacciones || 0} transacciones`}
       />
       <StatsCard
         title="Stock Bajo"
-        value="23"
-        change="5 productos críticos"
-        changeType="negative"
+        value={stockBajo}
+        change={`${stockBajo > 0 ? stockBajo + " productos" : "Sin alertas"}`}
+        changeType={stockBajo > 0 ? "negative" : "neutral"}
         icon={<AlertTriangle className="h-4 w-4" />}
         description="Requiere reabastecimiento"
       />
       <StatsCard
         title="Pedidos Pendientes"
-        value="47"
-        change="+8 desde ayer"
+        value={ventasMes?.transacciones || 0}
+        change="Este mes"
         changeType="neutral"
         icon={<ShoppingCart className="h-4 w-4" />}
-        description="En proceso"
+        description="Transacciones registradas"
       />
     </div>
   )

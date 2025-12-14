@@ -2,23 +2,51 @@ import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+interface InventoryOverviewProps {
+  inventarioPorUbicacion?: Array<{
+    ubicacion: string;
+    total: number;
+    cantidad_total: number;
+  }>;
+  inventarioPorCategoria?: Array<{
+    categoria: string;
+    total_productos: number;
+    cantidad_total: number;
+    valor_total: number;
+  }>;
+}
+
+export function InventoryOverview({ inventarioPorUbicacion = [], inventarioPorCategoria = [] }: InventoryOverviewProps) {
+  // Calcular datos para el gráfico de estado
+  const totalEnExhibicion = inventarioPorUbicacion
+    .filter(u => u.ubicacion?.toLowerCase().includes('exhibición') || u.ubicacion?.toLowerCase().includes('exhibicion'))
+    .reduce((sum, u) => sum + parseInt(u.cantidad_total.toString()), 0);
+  
+  const totalEnBodega = inventarioPorUbicacion
+    .filter(u => u.ubicacion?.toLowerCase().includes('bodega'))
+    .reduce((sum, u) => sum + parseInt(u.cantidad_total.toString()), 0);
+
 const inventoryData = [
-  { name: "En exhibición", value: 782, color: "hsl(var(--primary))" },
-  { name: "En bodega", value: 502, color: "hsl(var(--success))" },
-  { name: "Stock bajo", value: 23, color: "hsl(var(--warning))" },
-  { name: "Agotado", value: 7, color: "hsl(var(--destructive))" },
-]
+    { name: "En exhibición", value: totalEnExhibicion, color: "hsl(var(--primary))" },
+    { name: "En bodega", value: totalEnBodega, color: "hsl(var(--success))" },
+  ];
 
-const categoryData = [
-  { category: "Refrigeradores", total: 245, exhibicion: 145, bodega: 100 },
-  { category: "Lavadoras", total: 198, exhibicion: 118, bodega: 80 },
-  { category: "Microondas", total: 167, exhibicion: 97, bodega: 70 },
-  { category: "Aires Acond.", total: 143, exhibicion: 83, bodega: 60 },
-  { category: "Televisores", total: 234, exhibicion: 134, bodega: 100 },
-  { category: "Aspiradoras", total: 89, exhibicion: 54, bodega: 35 },
-]
+  // Preparar datos por categoría
+  const categoryData = inventarioPorCategoria.map(cat => ({
+    category: cat.categoria || "Sin categoría",
+    total: parseInt(cat.cantidad_total.toString()) || 0,
+    exhibicion: Math.round((parseInt(cat.cantidad_total.toString()) || 0) * 0.6), // Aproximación
+    bodega: Math.round((parseInt(cat.cantidad_total.toString()) || 0) * 0.4) // Aproximación
+  }));
 
-export function InventoryOverview() {
+  if (inventoryData.length === 0 || inventoryData.every(d => d.value === 0)) {
+    inventoryData.push({ name: "Sin datos", value: 1, color: "hsl(var(--muted))" });
+  }
+
+  if (categoryData.length === 0) {
+    categoryData.push({ category: "Sin datos", total: 0, exhibicion: 0, bodega: 0 });
+  }
+
   return (
     <Card className="shadow-card">
       <CardHeader>

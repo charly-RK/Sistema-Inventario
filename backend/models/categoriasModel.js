@@ -36,10 +36,24 @@ const removeCategory = async (id) => {
   return res.rowCount > 0;
 };
 
+const getProductsByCategory = async (id_categoria) => {
+  const { rows } = await pool.query(
+    `SELECT p.*
+     FROM productos p
+     JOIN productos_categorias pc ON p.id_producto = pc.id_producto
+     WHERE pc.id_categoria = $1
+     ORDER BY p.nombre ASC`,
+    [id_categoria]
+  );
+  return rows;
+};
+
+
 module.exports = {
   createCategory,
   getAllCategories,
   getCategoryById,
   updateCategory,
-  removeCategory
+  removeCategory,
+  getProductsByCategory
 };

@@ -1,22 +1,26 @@
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-const salesData = [
-  { month: "Ene", ventas: 45000, pedidos: 120 },
-  { month: "Feb", ventas: 52000, pedidos: 135 },
-  { month: "Mar", ventas: 48000, pedidos: 125 },
-  { month: "Abr", ventas: 67000, pedidos: 170 },
-  { month: "May", ventas: 73000, pedidos: 185 },
-  { month: "Jun", ventas: 89000, pedidos: 210 },
-  { month: "Jul", ventas: 94000, pedidos: 225 },
-  { month: "Ago", ventas: 87000, pedidos: 205 },
-  { month: "Sep", ventas: 92000, pedidos: 215 },
-  { month: "Oct", ventas: 78000, pedidos: 190 },
-  { month: "Nov", ventas: 85000, pedidos: 200 },
-  { month: "Dic", ventas: 95000, pedidos: 230 },
-]
+interface SalesChartProps {
+  ventasPorMes?: Array<{
+    mes: string;
+    mes_num: string;
+    pedidos: number;
+    ventas: number;
+  }>;
+}
 
-export function SalesChart() {
+export function SalesChart({ ventasPorMes = [] }: SalesChartProps) {
+  const salesData = ventasPorMes.map(item => ({
+    month: item.mes,
+    ventas: parseFloat(item.ventas.toString()) || 0,
+    pedidos: parseInt(item.pedidos.toString()) || 0
+  }));
+
+  // Si no hay datos, mostrar datos vacíos
+  if (salesData.length === 0) {
+    salesData.push({ month: "Sin datos", ventas: 0, pedidos: 0 });
+  }
   return (
     <Card className="shadow-card">
       <CardHeader>

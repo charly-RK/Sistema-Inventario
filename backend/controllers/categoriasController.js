@@ -47,10 +47,22 @@ const deleteCategory = async (req, res) => {
   }
 };
 
+const getProductsByCategory = async (req, res) => {
+  try {
+    const productos = await Category.getProductsByCategory(req.params.id);
+    res.json({ success: true, productos });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+
 module.exports = {
   createCategory,
   getAllCategories,
   getCategoryById,
   updateCategory,
-  deleteCategory
+  deleteCategory,
+  getProductsByCategory
 };

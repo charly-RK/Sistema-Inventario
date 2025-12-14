@@ -12,24 +12,47 @@ import FormProductos from "../components/productos/form-product"
 import { obtenerProductos, eliminarProducto } from "@/services/productos"
 import { obtenerCategorias } from "@/services/categorias"
 import VerProducto from "../components/productos/ver-producto"
+import { getUsuarioActual } from "@/services/auth";
 
 interface Categoria {
   id_categoria: number
   nombre: string
 }
 
+interface Usuario {
+  id: number;
+  nombre: string;
+  email?: string;
+}
+
 export default function Productos() {
+  const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
+  const [errorUsuario, setErrorUsuario] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("todos")
-  const [selectedEstado, setSelectedEstado] = useState<string>("todos")
+  const [selectedUbicacion, setSelectedUbicacion] = useState<string>("todos")
   const [open, setOpen] = useState(false)
   const [openVer, setOpenVer] = useState(false)
   const [listaProductos, setListaProductos] = useState<any[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
-  
-  // Estados separados para ver y editar
+
   const [productoSeleccionado, setProductoSeleccionado] = useState<any>(null) 
   const [productoEditar, setProductoEditar] = useState<any>(null) 
+
+  useEffect(() => {
+    try {
+      const usuario = getUsuarioActual();
+      if (!usuario) {
+        setErrorUsuario(true);
+        return;
+      }
+      setUsuarioActual(usuario);
+      setErrorUsuario(false);
+    } catch {
+      setErrorUsuario(true);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -59,7 +82,7 @@ export default function Productos() {
             modelo: p.modelo ?? "",
             precio: typeof p.precio === "number" ? p.precio : Number(p.precio) || 0,
             descripcion: p.descripcion ?? "",
-            estado: p.estado?.toLowerCase() ?? "bodega",
+            ubicacion: p.ubicacion?.toLowerCase() ?? "bodega",
             cantidad_disponible: typeof p.cantidad_disponible === "number"
               ? p.cantidad_disponible
               : (typeof p.cantidad === "number" ? p.cantidad : Number(p.cantidad) || 0),
@@ -105,33 +128,38 @@ export default function Productos() {
 
     const matchesCategory = selectedCategory === "todos" || producto.categoria_nombre === selectedCategory
 
-    const matchesEstado =
-      selectedEstado === "todos" ||
-      (selectedEstado === "exhibicion" && producto.estado.toLowerCase().includes("exhib")) ||
-      (selectedEstado === "bodega" && producto.estado.toLowerCase().includes("bodega"))
+    const matchesUbicacion =
+      selectedUbicacion === "todos" ||
+      (selectedUbicacion === "exhibicion" && producto.ubicacion.toLowerCase().includes("exhib")) ||
+      (selectedUbicacion === "bodega" && producto.ubicacion.toLowerCase().includes("bodega"))
 
-    return matchesSearch && matchesCategory && matchesEstado
+    return matchesSearch && matchesCategory && matchesUbicacion
   })
 
-  // utilidades visuales
   const getStockStatus = (cantidad: number, stockMinimo: number = 5) => {
-    if (cantidad === 0) return { label: "Agotado", variant: "destructive" as const }
-    if (cantidad <= stockMinimo) return { label: "Bajo Stock", variant: "destructive" as const }
-    if (cantidad <= stockMinimo * 2) return { label: "Stock Medio", variant: "outline" as const }
-    return { label: "Stock Alto", variant: "default" as const }
-  }
+  if (cantidad === 0) 
+    return { label: "Agotado", variant: "destructive" as const }
 
-  const getEstadoBadge = (estado: string) => {
-    const normalized = estado?.toLowerCase().trim()
+  if (cantidad <= stockMinimo) 
+    return { label: "Bajo Stock", variant: "destructive" as const }
+
+  if (cantidad <= stockMinimo * 2) 
+    return { label: "Stock Medio", variant: "custom-orange" as const }
+
+  return { label: "Stock Alto", variant: "default" as const }
+}
+
+
+  const getUbicacionBadge = (ubicacion: string) => {
+    const normalized = ubicacion?.toLowerCase().trim()
     if (normalized.includes("exhib")) {
       return <Badge className="bg-primary text-primary-foreground">En Exhibición</Badge>
     } else if (normalized.includes("bodega")) {
       return <Badge className="bg-success text-success-foreground">En Bodega</Badge>
     }
-    return <Badge className="bg-secondary text-secondary-foreground">{estado}</Badge>
+    return <Badge className="bg-secondary text-secondary-foreground">{ubicacion}</Badge>
   }
 
-  // funciones
   const handleVerProducto = (producto: any) => {
     setProductoSeleccionado(producto)
     setOpenVer(true)
@@ -153,14 +181,12 @@ export default function Productos() {
 
   return (
     <div className="flex-1 space-y-6 p-6 bg-gradient-dashboard min-h-screen">
-      {/* ---------- CABECERA ---------- */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Gestión de Productos</h1>
-          <p className="text-muted-foreground">Administra tu catálogo completo</p>
+          {/* <p className="text-muted-foreground">Administra tu catálogo completo {usuarioActual && ` - Usuario: ${usuarioActual.nombre}`}</p> */}
         </div>
 
-        {/* Modal agregar/editar */}
         <Dialog open={open} onOpenChange={(val) => {
           setOpen(val)
           if (!val) setProductoEditar(null) 
@@ -180,7 +206,20 @@ export default function Productos() {
 
             <FormProductos
               categorias={categorias}
-              onProductoCreado={(p) => setListaProductos(prev => [...prev, p])}
+              onProductoCreado={(p) => {
+                setListaProductos(prev => {
+                  const index = prev.findIndex(prod => prod.id_producto === p.id_producto);
+                  if (index !== -1) {
+                    
+                    const newList = [...prev];
+                    newList[index] = p;
+                    return newList;
+                  } else {
+                    // Es nuevo producto
+                    return [...prev, p];
+                  }
+                });
+              }}
               onClose={() => setOpen(false)}
               productoSeleccionado={productoEditar} 
             />
@@ -188,7 +227,6 @@ export default function Productos() {
         </Dialog>
       </div>
 
-      {/* ---------- FILTROS ---------- */}
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle>Filtros y Búsqueda</CardTitle>
@@ -221,12 +259,12 @@ export default function Productos() {
               </SelectContent>
             </Select>
 
-            <Select value={selectedEstado} onValueChange={setSelectedEstado}>
+            <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}>
               <SelectTrigger className="w-full md:w-48">
-                <SelectValue placeholder="Estado" />
+                <SelectValue placeholder="Ubicación" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="todos">Todos los estados</SelectItem>
+                <SelectItem value="todos">Todas las ubicaciones</SelectItem>
                 <SelectItem value="exhibicion">En Exhibición</SelectItem>
                 <SelectItem value="bodega">En Bodega</SelectItem>
               </SelectContent>
@@ -235,7 +273,6 @@ export default function Productos() {
         </CardContent>
       </Card>
 
-      {/* ---------- TABLA ---------- */}
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle>Lista de Productos ({filteredProducts.length})</CardTitle>
@@ -249,7 +286,7 @@ export default function Productos() {
                   <TableHead>Producto</TableHead>
                   <TableHead>Categoría</TableHead>
                   <TableHead>Precio</TableHead>
-                  <TableHead>Estado</TableHead>
+                  <TableHead>Ubicación</TableHead>
                   <TableHead>Stock</TableHead>
                   <TableHead>Estado de Stock</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -276,7 +313,7 @@ export default function Productos() {
                       </TableCell>
                       <TableCell>{producto.categoria_nombre ?? "Sin categoría"}</TableCell>
                       <TableCell className="font-medium">${Number(producto.precio).toLocaleString()}</TableCell>
-                      <TableCell>{getEstadoBadge(producto.estado)}</TableCell>
+                      <TableCell>{getUbicacionBadge(producto.ubicacion)}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-2">
                           <span className="font-medium">{cantidad}</span>
@@ -284,7 +321,12 @@ export default function Productos() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={stockStatus.variant}>{stockStatus.label}</Badge>
+                        <Badge
+                          variant={stockStatus.variant === "custom-orange" ? "outline" : stockStatus.variant}
+                          className={stockStatus.variant === "custom-orange" ? "bg-orange-500 text-white" : ""}
+                        >
+                          {stockStatus.label}
+                        </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end space-x-2">
@@ -313,7 +355,6 @@ export default function Productos() {
         </CardContent>
       </Card>
 
-      {/* ---------- MODAL VER PRODUCTO ---------- */}
       <VerProducto
         open={openVer}
         onOpenChange={setOpenVer}

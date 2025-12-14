@@ -2,11 +2,11 @@ import { SidebarProvider } from "@/components/ui/sidebar"
 import { ThemeProvider } from "@/components/ui/theme-provider"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { Header } from "@/components/layout/header"
-import { useLocation } from "react-router-dom"
+import { useLocation, Outlet } from "react-router-dom"
 import { ToastContainer } from "react-toastify"
 
 interface AppLayoutProps {
-  children: React.ReactNode
+  children?: React.ReactNode
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
@@ -23,7 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <div className="flex-1 flex flex-col overflow-hidden">
             {showSidebar && <Header />}
             <main className="flex-1 overflow-y-auto">
-              {children}
+              <Outlet /> 
             </main>
           </div>
           <ToastContainer />
@@ -32,3 +32,5 @@ export function AppLayout({ children }: AppLayoutProps) {
     </ThemeProvider>
   )
 }
+
+

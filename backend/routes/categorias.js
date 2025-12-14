@@ -8,4 +8,8 @@ router.get('/:id', CategoryController.getCategoryById);
 router.put('/:id', CategoryController.updateCategory);
 router.delete('/:id', CategoryController.deleteCategory);
 
+router.get('/:id/productos', CategoryController.getProductsByCategory);
+
+
+
 module.exports = router;

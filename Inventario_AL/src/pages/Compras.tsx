@@ -73,6 +73,8 @@ export default function Compras() {
   const [loading, setLoading] = useState(false);
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
   const [errorUsuario, setErrorUsuario] = useState(false);
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
 
   useEffect(() => {
     try {
@@ -199,12 +201,24 @@ export default function Compras() {
 
 
   const filteredFacturas = facturas.filter((factura) => {
-    const matchesSearch =
-      factura.proveedor?.nombre?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      factura.id_factura_compra.toString().includes(searchTerm);
-    const matchesEstado = estadoFilter === "todos" || factura.estado === estadoFilter;
-    return matchesSearch && matchesEstado;
-  });
+  const search = searchTerm.toLowerCase();
+
+  const matchesSearch =
+    factura.proveedor?.nombre?.toLowerCase().includes(search) ||
+    factura.usuario?.nombre?.toLowerCase().includes(search) ||
+    factura.id_factura_compra.toString().includes(search);
+
+  const matchesEstado = estadoFilter === "todos" || factura.estado === estadoFilter;
+
+  const fechaFactura = new Date(factura.fecha);
+  const desde = fechaDesde ? new Date(fechaDesde) : null;
+  const hasta = fechaHasta ? new Date(fechaHasta) : null;
+
+  const matchesFecha =
+    (!desde || fechaFactura >= desde) && (!hasta || fechaFactura <= hasta);
+
+  return matchesSearch && matchesEstado && matchesFecha;
+});
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
@@ -236,7 +250,7 @@ export default function Compras() {
           <h1 className="text-3xl font-bold tracking-tight">Gestión de Compras</h1>
           <p className="text-muted-foreground">
             Administra las facturas de compra y proveedores
-            {usuarioActual && ` - Usuario: ${usuarioActual.nombre}`}
+            {/* {usuarioActual && ` - Usuario: ${usuarioActual.nombre}`} */}
           </p>
         </div>
 
@@ -310,48 +324,75 @@ export default function Compras() {
         </Card>
 
         <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
-          <CardContent className="p-4 flex justify-between items-center">
-            <div>
-              <p className="text-sm font-medium text-purple-600">Monto Total</p>
-              <p className="text-2xl font-bold text-purple-900">
-                ${facturas.reduce((sum, f) => sum + (f.total || 0), 0).toLocaleString()}
-              </p>
-            </div>
-            <FileText className="h-8 w-8 text-purple-400" />
-          </CardContent>
-        </Card>
+  <CardContent className="p-4 flex justify-between items-center">
+    <div>
+      <p className="text-sm font-medium text-purple-600">Monto Total</p>
+      <p className="text-2xl font-bold text-purple-900">
+        $
+        {facturas
+          .reduce((sum, f) => sum + (parseFloat(f.total as any) || 0), 0)
+          .toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+      </p>
+    </div>
+    <FileText className="h-8 w-8 text-purple-400" />
+  </CardContent>
+</Card>
+
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Filtros y Búsqueda</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                id="buscar-factura"
-                placeholder="Buscar por proveedor o número de factura..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+  <CardHeader>
+    <CardTitle>Filtros y Búsqueda</CardTitle>
+  </CardHeader>
+  <CardContent>
+    <div className="flex flex-col md:flex-row gap-4">
+      <div className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Input
+          id="buscar-factura"
+          placeholder="Buscar por proveedor, usuario o número de factura..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10"
+        />
+      </div>
 
-            <Select value={estadoFilter} onValueChange={setEstadoFilter}>
-              <SelectTrigger className="w-full md:w-48">
-                <SelectValue placeholder="Estado" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos</SelectItem>
-                <SelectItem value="pagada">Pagadas</SelectItem>
-                <SelectItem value="pendiente">Pendientes</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+      <Select value={estadoFilter} onValueChange={setEstadoFilter}>
+        <SelectTrigger className="w-full md:w-48">
+          <SelectValue placeholder="Estado" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">Todos</SelectItem>
+          <SelectItem value="pagada">Pagadas</SelectItem>
+          <SelectItem value="pendiente">Pendientes</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
+    {/* 🔹 NUEVO BLOQUE DE FILTRO POR FECHA */}
+    <div className="flex flex-col md:flex-row gap-4 mt-4">
+      <div className="flex-1">
+        <label htmlFor="fecha-desde" className="text-sm text-gray-600">Desde:</label>
+        <Input
+          id="fecha-desde"
+          type="date"
+          value={fechaDesde}
+          onChange={(e) => setFechaDesde(e.target.value)}
+        />
+      </div>
+      <div className="flex-1">
+        <label htmlFor="fecha-hasta" className="text-sm text-gray-600">Hasta:</label>
+        <Input
+          id="fecha-hasta"
+          type="date"
+          value={fechaHasta}
+          onChange={(e) => setFechaHasta(e.target.value)}
+        />
+      </div>
+    </div>
+  </CardContent>
+</Card>
+
 
       <Card className="shadow-card">
         <CardHeader>

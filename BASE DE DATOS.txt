@@ -1,0 +1,609 @@
+-- =======================================
+-- ROLES
+-- =======================================
+CREATE TABLE roles (
+    id_rol SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    descripcion TEXT,
+    permisos JSONB DEFAULT '{}',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =======================================
+-- USUARIOS
+-- =======================================
+CREATE TABLE usuarios (
+    id_usuario SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    correo VARCHAR(150) UNIQUE NOT NULL,
+    contraseña VARCHAR(255) NOT NULL,
+    id_rol INT NOT NULL REFERENCES roles(id_rol),
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    estado BOOLEAN DEFAULT TRUE,
+    modo_oscuro BOOLEAN DEFAULT FALSE,
+    intentos_fallidos INT DEFAULT 0,
+    bloqueo_hasta TIMESTAMP NULL,
+    reset_token VARCHAR(255),
+    reset_expira TIMESTAMP
+);
+
+
+-- Agregar las columnas faltantes a la tabla usuarios
+
+ALTER TABLE usuarios
+ADD COLUMN cedula_ruc VARCHAR(20) UNIQUE;
+ADD COLUMN telefono VARCHAR(20),
+ADD COLUMN direccion TEXT,
+ADD COLUMN avatar_url TEXT;
+
+-- =======================================
+-- CATEGORIAS
+-- =======================================
+CREATE TABLE categorias (
+    id_categoria SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    descripcion TEXT
+);
+
+-- =======================================
+-- PROVEEDORES
+-- =======================================
+CREATE TABLE proveedores (
+    id_proveedor SERIAL PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL,
+    ruc VARCHAR(13) UNIQUE NOT NULL,
+    direccion TEXT,
+    telefono VARCHAR(20),
+    correo VARCHAR(150),
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    estado BOOLEAN DEFAULT TRUE,
+    tipo_proveedor VARCHAR(20) DEFAULT 'nacional' CHECK (tipo_proveedor IN ('nacional','importador','internacional'))
+);
+
+-- =======================================
+-- PRODUCTOS
+-- =======================================
+CREATE TABLE productos (
+    id_producto SERIAL PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL,
+    marca VARCHAR(50) NOT NULL,
+    modelo VARCHAR(50) NOT NULL,
+    precio NUMERIC(10,2) NOT NULL,
+    descripcion TEXT,
+    cantidad_disponible INT DEFAULT 0 CHECK (cantidad_disponible >= 0),
+    stock_minimo INT DEFAULT 10 CHECK (stock_minimo >= 0),
+    foto_url TEXT,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =======================================
+-- IMÁGENES PRODUCTOS
+-- =======================================
+CREATE TABLE productos_imagenes (
+    id_imagen SERIAL PRIMARY KEY,
+    id_producto INT NOT NULL REFERENCES productos(id_producto) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    orden INT DEFAULT 1
+);
+
+-- =======================================
+-- PRODUCTOS - CATEGORIAS
+-- =======================================
+CREATE TABLE productos_categorias (
+    id_producto INT NOT NULL REFERENCES productos(id_producto) ON DELETE CASCADE,
+    id_categoria INT NOT NULL REFERENCES categorias(id_categoria) ON DELETE CASCADE,
+    PRIMARY KEY (id_producto, id_categoria)
+);
+
+-- =======================================
+-- PRODUCTOS - PROVEEDORES
+-- =======================================
+CREATE TABLE productos_proveedores (
+    id_producto INT NOT NULL REFERENCES productos(id_producto) ON DELETE CASCADE,
+    id_proveedor INT NOT NULL REFERENCES proveedores(id_proveedor) ON DELETE CASCADE,
+    codigo_proveedor VARCHAR(100),
+    precio_compra NUMERIC(10,2),
+    PRIMARY KEY (id_producto, id_proveedor)
+);
+
+-- ============================================================
+-- BODEGAS
+-- ============================================================
+CREATE TABLE bodegas (
+    id_bodega SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL,
+    tipo VARCHAR(20) DEFAULT 'bodega' CHECK (tipo IN ('bodega','exhibicion','transito')),
+    descripcion TEXT,
+    capacidad_maxima INT,
+    estado BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE inventario_bodega (
+    id_bodega INT REFERENCES bodegas(id_bodega) ON DELETE CASCADE,
+    id_producto INT REFERENCES productos(id_producto) ON DELETE CASCADE,
+    stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    PRIMARY KEY (id_bodega, id_producto)
+);
+
+-- =======================================
+-- TRASLADOS ENTRE BODEGAS
+-- =======================================
+CREATE TABLE traslados (
+    id_traslado SERIAL PRIMARY KEY,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    id_bodega_origen INT NOT NULL REFERENCES bodegas(id_bodega),
+    id_bodega_destino INT NOT NULL REFERENCES bodegas(id_bodega),
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    observaciones TEXT,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id_usuario INT REFERENCES usuarios(id_usuario),
+    estado VARCHAR(20) DEFAULT 'pendiente' CHECK (estado IN ('pendiente','completado','cancelado'))
+);
+
+-- =======================================
+-- CLIENTES
+-- =======================================
+CREATE TABLE clientes (
+    id_cliente SERIAL PRIMARY KEY,
+    nombres VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100),
+    cedula_ruc VARCHAR(20) UNIQUE NOT NULL,
+    direccion TEXT,
+    telefono VARCHAR(20),
+    correo VARCHAR(150),
+    tipo_cliente VARCHAR(20) DEFAULT 'persona' CHECK (tipo_cliente IN ('persona','empresa')),
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE clientes ADD COLUMN id_usuario INT REFERENCES usuarios(id_usuario);
+
+
+-- =======================================
+-- CARRITO
+-- =======================================
+CREATE TABLE carrito (
+    id_carrito SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE carrito_detalle (
+    id_carrito_detalle SERIAL PRIMARY KEY,
+    id_carrito INT NOT NULL REFERENCES carrito(id_carrito) ON DELETE CASCADE,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    cantidad INT NOT NULL,
+    precio_unitario NUMERIC(10,2) NOT NULL
+);
+
+-- =======================================
+-- PEDIDOS
+-- =======================================
+CREATE TABLE pedidos (
+    id_pedido SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total NUMERIC(10,2) NOT NULL,
+    estado VARCHAR(50) DEFAULT 'pendiente' CHECK (estado IN ('pendiente','enviado','entregado','cancelado')),
+    metodo_pago VARCHAR(50)
+);
+
+CREATE TABLE pedido_detalle (
+    id_pedido_detalle SERIAL PRIMARY KEY,
+    id_pedido INT NOT NULL REFERENCES pedidos(id_pedido) ON DELETE CASCADE,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    cantidad INT NOT NULL,
+    precio_unitario NUMERIC(10,2) NOT NULL
+);
+
+-- =======================================
+-- FACTURAS COMPRAS
+-- =======================================
+CREATE TABLE facturas_compras (
+    id_factura_compra SERIAL PRIMARY KEY,
+    id_proveedor INT NOT NULL REFERENCES proveedores(id_proveedor),
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    numero_factura VARCHAR(50) UNIQUE,
+    fecha_emision DATE,
+    fecha_vencimiento DATE,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total NUMERIC(12,2) NOT NULL,
+    estado VARCHAR(20) DEFAULT 'pagada' CHECK (estado IN ('pagada','pendiente'))
+);
+
+CREATE TABLE facturas_compras_detalle (
+    id_detalle_compra SERIAL PRIMARY KEY,
+    id_factura_compra INT NOT NULL REFERENCES facturas_compras(id_factura_compra) ON DELETE CASCADE,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    precio_unitario NUMERIC(10,2) NOT NULL,
+    subtotal NUMERIC(12,2) GENERATED ALWAYS AS (cantidad * precio_unitario) STORED
+);
+
+-- =======================================
+-- FACTURAS VENTAS
+-- =======================================
+CREATE TABLE facturas_ventas (
+    id_factura_venta SERIAL PRIMARY KEY,
+    id_cliente INT REFERENCES clientes(id_cliente),
+    id_pedido INT REFERENCES pedidos(id_pedido),
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    fecha_emision TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    metodo_pago VARCHAR(50) DEFAULT 'efectivo' CHECK (metodo_pago IN ('efectivo','transferencia','tarjeta','mixto','credito')),
+    total NUMERIC(12,2) NOT NULL,
+    estado VARCHAR(20) DEFAULT 'emitida' CHECK (estado IN ('emitida','anulada','pagada')),
+    observaciones TEXT
+);
+
+ALTER TABLE facturas_ventas
+ADD COLUMN numero_factura VARCHAR(50) UNIQUE,
+ADD COLUMN fecha_vencimiento DATE,
+ADD COLUMN fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+
+
+CREATE TABLE facturas_ventas_detalle (
+    id_detalle_venta SERIAL PRIMARY KEY,
+    id_factura_venta INT NOT NULL REFERENCES facturas_ventas(id_factura_venta) ON DELETE CASCADE,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    precio_unitario NUMERIC(10,2) NOT NULL,
+    subtotal NUMERIC(12,2) GENERATED ALWAYS AS (cantidad * precio_unitario) STORED
+);
+
+-- =======================================
+-- VENTAS A CRÉDITO
+-- =======================================
+CREATE TABLE ventas_credito (
+    id_credito SERIAL PRIMARY KEY,
+    id_factura_venta INT NOT NULL REFERENCES facturas_ventas(id_factura_venta) ON DELETE CASCADE,
+    monto_total NUMERIC(12,2) NOT NULL,
+    monto_pagado NUMERIC(12,2) DEFAULT 0,
+    saldo_pendiente NUMERIC(12,2) GENERATED ALWAYS AS (monto_total - monto_pagado) STORED,
+    numero_cuotas INT DEFAULT 1 CHECK (numero_cuotas > 0),
+    monto_cuota NUMERIC(12,2),
+    fecha_inicio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_vencimiento TIMESTAMP,
+    estado VARCHAR(20) DEFAULT 'activo' CHECK (estado IN ('activo','cancelado','mora'))
+);
+
+CREATE TABLE cuotas_credito (
+    id_cuota SERIAL PRIMARY KEY,
+    id_credito INT NOT NULL REFERENCES ventas_credito(id_credito) ON DELETE CASCADE,
+    numero_cuota INT NOT NULL,
+    monto NUMERIC(12,2) NOT NULL,
+    fecha_vencimiento DATE NOT NULL,
+    fecha_pago DATE,
+    estado VARCHAR(20) DEFAULT 'pendiente' CHECK (estado IN ('pendiente','pagada','vencida'))
+);
+
+-- =======================================
+-- DEVOLUCIONES
+-- =======================================
+CREATE TABLE devoluciones (
+    id_devolucion SERIAL PRIMARY KEY,
+    tipo_devolucion VARCHAR(20) NOT NULL CHECK (tipo_devolucion IN ('cliente','proveedor')),
+    id_cliente INT REFERENCES clientes(id_cliente),
+    id_factura_venta INT REFERENCES facturas_ventas(id_factura_venta) ON DELETE SET NULL,
+    id_factura_compra INT REFERENCES facturas_compras(id_factura_compra) ON DELETE SET NULL,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    motivo TEXT,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    estado VARCHAR(20) DEFAULT 'procesada' CHECK (estado IN ('pendiente','procesada','rechazada'))
+);
+
+-- =======================================
+-- NOTIFICACIONES
+-- =======================================
+CREATE TABLE notificaciones (
+    id_notificacion SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    mensaje TEXT NOT NULL,
+    tipo VARCHAR(50),
+    leida BOOLEAN DEFAULT FALSE,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =======================================
+-- CONFIGURACIÓN ADMIN
+-- =======================================
+CREATE TABLE configuracion_admin (
+    id_config SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario),
+    permisos JSONB DEFAULT '{}',
+    tema VARCHAR(20) DEFAULT 'claro' CHECK (tema IN ('claro','oscuro'))
+);
+
+-- ============================================================
+-- (NUEVO) MOVIMIENTOS INVENTARIO — MOVIDO AL FINAL
+-- ============================================================
+CREATE TABLE movimientos_inventario (
+    id_movimiento SERIAL PRIMARY KEY,
+    id_producto INT NOT NULL REFERENCES productos(id_producto),
+    id_usuario INT REFERENCES usuarios(id_usuario),
+    id_bodega INT REFERENCES bodegas(id_bodega),
+    id_traslado INT REFERENCES traslados(id_traslado),
+    id_factura_venta INT REFERENCES facturas_ventas(id_factura_venta) ON DELETE SET NULL, -- (NUEVO)
+    id_factura_compra INT REFERENCES facturas_compras(id_factura_compra) ON DELETE SET NULL, -- (NUEVO)
+    tipo_movimiento VARCHAR(20) NOT NULL CHECK (tipo_movimiento IN (
+        'entrada','salida','venta','devolucion','compra',
+        'traslado_entrada','traslado_salida','ajuste'
+    )),
+    cantidad INT NOT NULL,
+    saldo_anterior INT NOT NULL,
+    saldo_actual INT NOT NULL,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    observaciones TEXT
+);
+
+
+-- FUNCIONES---
+
+-- Función para actualizar la cantidad disponible automáticamente
+CREATE OR REPLACE FUNCTION actualizar_cantidad_disponible()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Actualizar la cantidad disponible en productos sumando el stock de todas las bodegas
+    UPDATE productos 
+    SET cantidad_disponible = (
+        SELECT COALESCE(SUM(stock), 0) 
+        FROM inventario_bodega 
+        WHERE id_producto = NEW.id_producto
+    ),
+    fecha_actualizacion = CURRENT_TIMESTAMP
+    WHERE id_producto = NEW.id_producto;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger para actualizar cantidad disponible cuando cambia el inventario
+CREATE TRIGGER trigger_actualizar_cantidad
+    AFTER INSERT OR UPDATE OR DELETE ON inventario_bodega
+    FOR EACH ROW
+    EXECUTE FUNCTION actualizar_cantidad_disponible();
+
+-- =======================================
+-- FUNCIÓN PARA TRASLADAR PRODUCTOS ENTRE BODEGAS
+-- =======================================
+CREATE OR REPLACE FUNCTION trasladar_producto(
+    p_id_producto INT,
+    p_id_bodega_origen INT,
+    p_id_bodega_destino INT,
+    p_cantidad INT,
+    p_id_usuario INT,
+    p_observaciones TEXT DEFAULT ''
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_stock_origen INT;
+    v_stock_destino INT;
+    v_id_traslado INT;
+BEGIN
+    -- Verificar que hay suficiente stock en la bodega origen
+    SELECT COALESCE(stock, 0) INTO v_stock_origen
+    FROM inventario_bodega 
+    WHERE id_bodega = p_id_bodega_origen AND id_producto = p_id_producto;
+    
+    IF v_stock_origen < p_cantidad THEN
+        RAISE EXCEPTION 'Stock insuficiente en bodega origen. Disponible: %, Solicitado: %', v_stock_origen, p_cantidad;
+    END IF;
+    
+    -- Obtener stock actual en bodega destino
+    SELECT COALESCE(stock, 0) INTO v_stock_destino
+    FROM inventario_bodega 
+    WHERE id_bodega = p_id_bodega_destino AND id_producto = p_id_producto;
+    
+    -- Crear registro de traslado
+    INSERT INTO traslados (
+        id_producto, id_bodega_origen, id_bodega_destino, 
+        cantidad, observaciones, id_usuario, estado
+    ) VALUES (
+        p_id_producto, p_id_bodega_origen, p_id_bodega_destino,
+        p_cantidad, p_observaciones, p_id_usuario, 'completado'
+    ) RETURNING id_traslado INTO v_id_traslado;
+    
+    -- Reducir stock en bodega origen
+    UPDATE inventario_bodega 
+    SET stock = stock - p_cantidad
+    WHERE id_bodega = p_id_bodega_origen AND id_producto = p_id_producto;
+    
+    -- Aumentar stock en bodega destino (insertar si no existe)
+    INSERT INTO inventario_bodega (id_bodega, id_producto, stock)
+    VALUES (p_id_bodega_destino, p_id_producto, p_cantidad)
+    ON CONFLICT (id_bodega, id_producto)
+    DO UPDATE SET stock = inventario_bodega.stock + p_cantidad;
+    
+    -- Registrar movimiento de salida
+    INSERT INTO movimientos_inventario (
+        id_producto, id_usuario, id_bodega, id_traslado,
+        tipo_movimiento, cantidad, saldo_anterior, saldo_actual, observaciones
+    ) VALUES (
+        p_id_producto, p_id_usuario, p_id_bodega_origen, v_id_traslado,
+        'traslado_salida', p_cantidad, v_stock_origen, v_stock_origen - p_cantidad,
+        'Traslado a otra bodega: ' || p_observaciones
+    );
+    
+    -- Registrar movimiento de entrada
+    INSERT INTO movimientos_inventario (
+        id_producto, id_usuario, id_bodega, id_traslado,
+        tipo_movimiento, cantidad, saldo_anterior, saldo_actual, observaciones
+    ) VALUES (
+        p_id_producto, p_id_usuario, p_id_bodega_destino, v_id_traslado,
+        'traslado_entrada', p_cantidad, v_stock_destino, v_stock_destino + p_cantidad,
+        'Traslado desde otra bodega: ' || p_observaciones
+    );
+    
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+-- =======================================
+-- FUNCIÓN PARA CREAR PRODUCTO CON DISTRIBUCIÓN INICIAL
+-- =======================================
+CREATE OR REPLACE FUNCTION crear_producto_con_distribucion(
+    p_nombre VARCHAR(150),
+    p_marca VARCHAR(50),
+    p_modelo VARCHAR(50),
+    p_precio NUMERIC(10,2),
+    p_descripcion TEXT,
+    p_cantidad_total INT,
+    p_stock_minimo INT,
+    p_id_categoria INT DEFAULT NULL,
+    p_id_bodega_almacen INT DEFAULT NULL,
+    p_cantidad_exhibicion INT DEFAULT 0
+)
+RETURNS INT AS $$
+DECLARE
+    v_id_producto INT;
+    v_id_bodega_almacen INT;
+    v_id_bodega_exhibicion INT;
+    v_cantidad_bodega INT;
+BEGIN
+    -- Crear el producto
+    INSERT INTO productos (
+        nombre, marca, modelo, precio, descripcion, 
+        cantidad_disponible, stock_minimo
+    ) VALUES (
+        p_nombre, p_marca, p_modelo, p_precio, p_descripcion,
+        p_cantidad_total, p_stock_minimo
+    ) RETURNING id_producto INTO v_id_producto;
+    
+    -- Asociar categoría si se proporciona
+    IF p_id_categoria IS NOT NULL THEN
+        INSERT INTO productos_categorias (id_producto, id_categoria)
+        VALUES (v_id_producto, p_id_categoria);
+    END IF;
+    
+    -- Si hay cantidad inicial, distribuir en bodegas
+    IF p_cantidad_total > 0 THEN
+        -- Obtener bodega de almacenamiento
+        IF p_id_bodega_almacen IS NOT NULL THEN
+            v_id_bodega_almacen := p_id_bodega_almacen;
+        ELSE
+            SELECT id_bodega INTO v_id_bodega_almacen
+            FROM bodegas 
+            WHERE tipo = 'bodega' AND estado = true 
+            ORDER BY id_bodega LIMIT 1;
+        END IF;
+        
+        -- Calcular cantidad para bodega
+        v_cantidad_bodega := p_cantidad_total - p_cantidad_exhibicion;
+        
+        -- Insertar stock en bodega de almacenamiento
+        IF v_cantidad_bodega > 0 AND v_id_bodega_almacen IS NOT NULL THEN
+            INSERT INTO inventario_bodega (id_bodega, id_producto, stock)
+            VALUES (v_id_bodega_almacen, v_id_producto, v_cantidad_bodega);
+        END IF;
+        
+        -- Insertar stock en exhibición si se especifica
+        IF p_cantidad_exhibicion > 0 THEN
+            SELECT id_bodega INTO v_id_bodega_exhibicion
+            FROM bodegas 
+            WHERE tipo = 'exhibicion' AND estado = true 
+            ORDER BY id_bodega LIMIT 1;
+            
+            IF v_id_bodega_exhibicion IS NOT NULL THEN
+                INSERT INTO inventario_bodega (id_bodega, id_producto, stock)
+                VALUES (v_id_bodega_exhibicion, v_id_producto, p_cantidad_exhibicion);
+            END IF;
+        END IF;
+    END IF;
+    
+    RETURN v_id_producto;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Ejecuta esto en tu base de datos PostgreSQL
+INSERT INTO roles (nombre, descripcion, permisos) VALUES 
+('administrador', 'Administrador del sistema con todos los permisos', '{"usuarios": ["crear", "leer", "actualizar", "eliminar"], "productos": ["crear", "leer", "actualizar", "eliminar"], "ventas": ["crear", "leer", "actualizar", "eliminar"], "reportes": ["leer"]}'),
+('empleado', 'Empleado con permisos limitados', '{"productos": ["leer", "actualizar"], "ventas": ["crear", "leer"]}'),
+('cliente', 'Cliente del sistema', '{"productos": ["leer"], "carrito": ["crear", "leer", "actualizar", "eliminar"]}')
+ON CONFLICT (nombre) DO NOTHING;
+
+
+
+
+-- ==================== ACTUALIZACIÓN: TRIGGER DE TRASLADO QUE SIEMPRE USA 0 CUANDO NO HAY STOCK PREVIO ====================
+CREATE OR REPLACE FUNCTION trasladar_producto(
+    p_id_producto INT,
+    p_id_bodega_origen INT,
+    p_id_bodega_destino INT,
+    p_cantidad INT,
+    p_id_usuario INT,
+    p_observaciones TEXT DEFAULT ''
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_stock_origen INT;
+    v_stock_destino INT;
+    v_id_traslado INT;
+BEGIN
+    -- Verificar que hay suficiente stock en la bodega origen
+    SELECT COALESCE(stock, 0) INTO v_stock_origen
+    FROM inventario_bodega 
+    WHERE id_bodega = p_id_bodega_origen AND id_producto = p_id_producto;
+    
+    IF v_stock_origen < p_cantidad THEN
+        RAISE EXCEPTION 'Stock insuficiente en bodega origen. Disponible: %, Solicitado: %', v_stock_origen, p_cantidad;
+    END IF;
+    
+    -- Obtener stock actual en bodega destino (manejar NULL)
+    SELECT COALESCE(stock, 0) INTO v_stock_destino
+    FROM inventario_bodega 
+    WHERE id_bodega = p_id_bodega_destino AND id_producto = p_id_producto;
+    
+    -- Crear registro de traslado
+    INSERT INTO traslados (
+        id_producto, id_bodega_origen, id_bodega_destino, 
+        cantidad, observaciones, id_usuario, estado
+    ) VALUES (
+        p_id_producto, p_id_bodega_origen, p_id_bodega_destino,
+        p_cantidad, p_observaciones, p_id_usuario, 'completado'
+    ) RETURNING id_traslado INTO v_id_traslado;
+    
+    -- Reducir stock en bodega origen
+    UPDATE inventario_bodega 
+    SET stock = stock - p_cantidad
+    WHERE id_bodega = p_id_bodega_origen AND id_producto = p_id_producto;
+    
+    -- Aumentar stock en bodega destino (insertar si no existe)
+    INSERT INTO inventario_bodega (id_bodega, id_producto, stock)
+    VALUES (p_id_bodega_destino, p_id_producto, p_cantidad)
+    ON CONFLICT (id_bodega, id_producto)
+    DO UPDATE SET stock = inventario_bodega.stock + p_cantidad;
+    
+    -- Registrar movimiento de salida
+    INSERT INTO movimientos_inventario (
+        id_producto, id_usuario, id_bodega, id_traslado,
+        tipo_movimiento, cantidad, saldo_anterior, saldo_actual, observaciones
+    ) VALUES (
+        p_id_producto, p_id_usuario, p_id_bodega_origen, v_id_traslado,
+        'traslado_salida', p_cantidad, v_stock_origen, v_stock_origen - p_cantidad,
+        'Traslado a otra bodega: ' || p_observaciones
+    );
+    
+    -- Registrar movimiento de entrada (usando siempre COALESCE por si no existía!)
+    INSERT INTO movimientos_inventario (
+        id_producto, id_usuario, id_bodega, id_traslado,
+        tipo_movimiento, cantidad, saldo_anterior, saldo_actual, observaciones
+    ) VALUES (
+        p_id_producto, p_id_usuario, p_id_bodega_destino, v_id_traslado,
+        'traslado_entrada', p_cantidad, COALESCE(v_stock_destino,0), COALESCE(v_stock_destino,0) + p_cantidad,
+        'Traslado desde otra bodega: ' || p_observaciones
+    );
+    
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- Insertar bodegas por defecto
+INSERT INTO bodegas (nombre, tipo, descripcion) VALUES 
+('Bodega Principal', 'bodega', 'Bodega principal de almacenamiento'),
+('Exhibición Tienda', 'exhibicion', 'Productos en exhibición en la tienda'),
+('Bodega Secundaria', 'bodega', 'Bodega secundaria para overflow'),
+('Exhibición Vitrina', 'exhibicion', 'Productos en vitrina de exhibición')
+ON CONFLICT (nombre) DO NOTHING;

@@ -11,9 +11,22 @@ interface FormProveedorProps {
   onClose: () => void;
   onProveedorCreado?: (proveedor: any) => void;
   proveedorSeleccionado?: any | null;
+  listaProveedores?: any[]; 
 }
 
-export default function FormProveedor({ onClose, onProveedorCreado, proveedorSeleccionado }: FormProveedorProps) {
+// ==== VALIDACIONES ====
+const soloLetras = (v: string) => /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/.test(v);
+
+const validarRuc = (v: string) => /^[0-9]{13}$/.test(v);
+
+const validarTelefono = (v: string) => /^[0-9]{7,15}$/.test(v);
+
+const validarCorreo = (v: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+const validarDireccion = (v: string) => v.length >= 5;
+
+export default function FormProveedor({ onClose, onProveedorCreado, proveedorSeleccionado, listaProveedores = [] }: FormProveedorProps) {
   const [proveedor, setProveedor] = useState({
     nombre: "",
     ruc: "",
@@ -45,10 +58,106 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
     setLoading(true);
     setMensaje("");
 
-    if (!proveedor.nombre || !proveedor.ruc) {
-      setMensaje("Nombre y RUC son obligatorios.");
+    // === VALIDACIONES ===
+    if (!proveedor.nombre || !soloLetras(proveedor.nombre)) {
+      setMensaje("El nombre es obligatorio y solo puede contener letras y espacios.");
       setLoading(false);
       return;
+    }
+
+    if (!proveedor.ruc || !validarRuc(proveedor.ruc)) {
+      setMensaje("El RUC debe contener exactamente 13 dígitos numéricos.");
+      setLoading(false);
+      return;
+    }
+
+    if (proveedor.telefono && !validarTelefono(proveedor.telefono)) {
+      setMensaje("El teléfono debe tener entre 7 y 15 dígitos numéricos.");
+      setLoading(false);
+      return;
+    }
+
+    if (proveedor.correo && !validarCorreo(proveedor.correo)) {
+      setMensaje("Ingrese un correo electrónico válido.");
+      setLoading(false);
+      return;
+    }
+
+    if (proveedor.direccion && !validarDireccion(proveedor.direccion)) {
+      setMensaje("La dirección debe tener al menos 5 caracteres.");
+      setLoading(false);
+      return;
+    }
+
+    if (!proveedor.tipo_proveedor) {
+      setMensaje("Debe seleccionar el tipo de proveedor.");
+      setLoading(false);
+      return;
+    }
+
+    if (proveedor.estado === null || proveedor.estado === undefined) {
+      setMensaje("Debe seleccionar el estado del proveedor.");
+      setLoading(false);
+      return;
+    }
+
+    // === VALIDACIONES DE DUPLICADOS ===
+    if (proveedorSeleccionado) {
+      // Validación para editar
+      const existeCorreo = listaProveedores.some(
+        prov => prov.correo === proveedor.correo && prov.id_proveedor !== proveedorSeleccionado.id_proveedor
+      );
+      if (existeCorreo) {
+        setMensaje("El correo ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
+
+      const existeRuc = listaProveedores.some(
+        prov => prov.ruc === proveedor.ruc && prov.id_proveedor !== proveedorSeleccionado.id_proveedor
+      );
+      if (existeRuc) {
+        setMensaje("El RUC ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
+
+      const existeTelefono = listaProveedores.some(
+        prov => prov.telefono === proveedor.telefono && prov.id_proveedor !== proveedorSeleccionado.id_proveedor
+      );
+      if (existeTelefono) {
+        setMensaje("El teléfono ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
+    } else {
+      // Validación para crear nuevo
+      const existeCorreo = listaProveedores.some(
+        prov => prov.correo === proveedor.correo
+      );
+      if (existeCorreo) {
+        setMensaje("El correo ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
+
+      const existeRuc = listaProveedores.some(
+        prov => prov.ruc === proveedor.ruc
+      );
+      if (existeRuc) {
+        setMensaje("El RUC ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
+
+      const existeTelefono = listaProveedores.some(
+        prov => prov.telefono === proveedor.telefono
+      );
+      if (existeTelefono) {
+        setMensaje("El teléfono ya está registrado en otro proveedor.");
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -63,7 +172,9 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
       };
 
       const created = await crearProveedor(payload);
+
       setMensaje(proveedorSeleccionado ? "Proveedor actualizado correctamente." : "Proveedor creado exitosamente.");
+
       onProveedorCreado?.({
         ...created,
         estado: created.estado ?? true,
@@ -74,7 +185,9 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
         direccion: created.direccion || "",
         tipo_proveedor: created.tipo_proveedor || "nacional",
       });
+
       setTimeout(() => onClose(), 1200);
+
     } catch (error) {
       console.error("Error creando proveedor:", error);
       setMensaje("Error al enviar los datos al servidor.");
@@ -86,7 +199,7 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={onClose} // Cierra al hacer clic fuera
+      onClick={onClose}
     >
       <div className="bg-background rounded-lg w-full max-w-xl p-6 relative" onClick={(e) => e.stopPropagation()}>
         <button
@@ -120,6 +233,7 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   required
                 />
               </div>
+
               <div>
                 <Label htmlFor="ruc">RUC *</Label>
                 <Input
@@ -129,6 +243,7 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   required
                 />
               </div>
+
               <div>
                 <Label htmlFor="telefono">Teléfono</Label>
                 <Input
@@ -137,6 +252,7 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   onChange={(e) => setProveedor({ ...proveedor, telefono: e.target.value })}
                 />
               </div>
+
               <div>
                 <Label htmlFor="correo">Correo</Label>
                 <Input
@@ -145,6 +261,7 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   onChange={(e) => setProveedor({ ...proveedor, correo: e.target.value })}
                 />
               </div>
+
               <div className="md:col-span-2">
                 <Label htmlFor="direccion">Dirección</Label>
                 <Input
@@ -153,13 +270,14 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   onChange={(e) => setProveedor({ ...proveedor, direccion: e.target.value })}
                 />
               </div>
+
               <div>
-                <Label htmlFor="tipo_proveedor">Tipo de Proveedor</Label>
+                <Label>Tipo de Proveedor</Label>
                 <Select
                   value={proveedor.tipo_proveedor}
                   onValueChange={(v) => setProveedor({ ...proveedor, tipo_proveedor: v })}
                 >
-                  <SelectTrigger id="tipo_proveedor">
+                  <SelectTrigger>
                     <SelectValue placeholder="Seleccionar tipo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -169,13 +287,14 @@ export default function FormProveedor({ onClose, onProveedorCreado, proveedorSel
                   </SelectContent>
                 </Select>
               </div>
+
               <div>
-                <Label htmlFor="estado">Estado</Label>
+                <Label>Estado</Label>
                 <Select
                   value={proveedor.estado ? "activo" : "inactivo"}
                   onValueChange={(v) => setProveedor({ ...proveedor, estado: v === "activo" })}
                 >
-                  <SelectTrigger id="estado">
+                  <SelectTrigger>
                     <SelectValue placeholder="Seleccionar estado" />
                   </SelectTrigger>
                   <SelectContent>
