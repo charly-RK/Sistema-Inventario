@@ -55,7 +55,7 @@ export default function Ventas() {
         // Validar que todos los totales sean números válidos
         const ventasValidadas = (response.data || []).map(venta => {
           let total = venta.total;
-          
+
           // Si total es null, undefined, NaN o no es un número, calcularlo desde los detalles si existen
           if (total === null || total === undefined || isNaN(total) || typeof total !== 'number') {
             if (venta.detalles && Array.isArray(venta.detalles) && venta.detalles.length > 0) {
@@ -68,7 +68,7 @@ export default function Ventas() {
               total = 0;
             }
           }
-          
+
           return {
             ...venta,
             total: total
@@ -90,19 +90,19 @@ export default function Ventas() {
       ToastService.error("No se pudo identificar al usuario. Inicie sesión nuevamente.");
       return;
     }
-    
+
     try {
       setLoading(true);
       const respProductos = await obtenerProductos();
-      
+
       let productosData: any[] = [];
-      
+
       if (Array.isArray(respProductos?.productos)) {
         productosData = respProductos.productos;
       } else if (Array.isArray(respProductos)) {
         productosData = respProductos;
       } else {
-        productosData = []; 
+        productosData = [];
       }
 
       if (productosData.length === 0) {
@@ -137,7 +137,7 @@ export default function Ventas() {
       const subtotal = ventaData.detalles.reduce((sum: number, detalle: any) => {
         return sum + (detalle.cantidad * detalle.precio_unitario);
       }, 0);
-      
+
       const impuestos = subtotal * 0.12; // 12% de IVA
       const descuentos = 0; // Si aplicas descuentos, calcúlalos aquí
       const total = subtotal + impuestos - descuentos;
@@ -154,7 +154,7 @@ export default function Ventas() {
           tipo_cliente: ventaData.clienteData.tipo_cliente || "persona",
           id_usuario: ventaData.clienteData.id_usuario || null
         },
-        id_usuario_vendedor: usuarioActual.id_usuario, 
+        id_usuario_vendedor: usuarioActual.id_usuario,
         detalles: ventaData.detalles.map((detalle: any) => ({
           id_producto: detalle.id_producto,
           cantidad: detalle.cantidad,
@@ -173,10 +173,10 @@ export default function Ventas() {
         } : null
       };
 
-      console.log("Datos enviados para venta:", ventaAdaptada); 
+
 
       const response = await ventasService.crearVenta(ventaAdaptada);
-      
+
       if (response.success) {
         ToastService.success("Venta registrada exitosamente");
         setModalOpen(false);
@@ -262,10 +262,10 @@ export default function Ventas() {
 
   // Función mejorada para formatear moneda
   const formatCurrency = (amount: number | null | undefined) => {
-    const value = (amount === null || amount === undefined || isNaN(Number(amount)) || typeof amount !== 'number') 
-      ? 0 
+    const value = (amount === null || amount === undefined || isNaN(Number(amount)) || typeof amount !== 'number')
+      ? 0
       : Number(amount);
-    
+
     return new Intl.NumberFormat('es-ES', {
       style: 'currency',
       currency: 'USD',
@@ -274,21 +274,21 @@ export default function Ventas() {
     }).format(value);
   };
 
-  // Calcular monto total de todas las ventas - CORREGIDO
+  // Calcular monto total de todas las ventas 
   const calcularTotalGeneral = () => {
     return ventas.reduce((sum, venta) => {
       const totalVenta = venta.total;
-      
+
       // Validación más robusta
       if (totalVenta === null || totalVenta === undefined) {
         return sum;
       }
-      
+
       const totalNumero = Number(totalVenta);
       if (isNaN(totalNumero) || typeof totalNumero !== 'number') {
         return sum;
       }
-      
+
       return sum + totalNumero;
     }, 0);
   };
@@ -469,7 +469,7 @@ export default function Ventas() {
                 filteredVentas.map((venta) => {
                   // Asegurar que el total sea un número válido
                   const totalVenta = Number(venta.total) || 0;
-                  
+
                   return (
                     <TableRow key={venta.id_factura_venta} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{venta.numero_factura || `#${venta.id_factura_venta}`}</TableCell>
@@ -500,10 +500,10 @@ export default function Ventas() {
                       <TableCell>{getEstadoBadge(venta.estado)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => verDetalles(venta)} 
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => verDetalles(venta)}
                             title="Ver detalles"
                           >
                             <Eye className="w-4 h-4" />
@@ -520,10 +520,10 @@ export default function Ventas() {
       </Card>
 
       {ventaSeleccionada && (
-        <VerFacturaVenta 
-          factura={ventaSeleccionada} 
-          open={modalDetalleOpen} 
-          onClose={() => setModalDetalleOpen(false)} 
+        <VerFacturaVenta
+          factura={ventaSeleccionada}
+          open={modalDetalleOpen}
+          onClose={() => setModalDetalleOpen(false)}
         />
       )}
     </div>

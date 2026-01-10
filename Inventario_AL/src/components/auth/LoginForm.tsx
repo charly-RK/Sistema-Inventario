@@ -22,11 +22,11 @@ export default function LoginForm() {
 
     try {
       const data = await loginUsuario(email, password);
-      console.log("Login response:", data);
+
 
       if (data.success && data.token && data.usuario) {
         // Guardar sesión (ya se hace automáticamente en el servicio)
-        ToastService.success(`Bienvenido, ${data.usuario.nombre}! 👋`);
+        ToastService.success(`Bienvenido, ${data.usuario.nombre}!`);
 
         // Redirigir según el rol del usuario
         const rol = getRol();
@@ -52,7 +52,7 @@ export default function LoginForm() {
           import('../../services/notificaciones').then(async ({ verificarStockBajo }) => {
             const resStock = await verificarStockBajo();
             if (resStock.success && resStock.productosBajos > 0) {
-              ToastService.warning(`⚠️ Atención: Hay ${resStock.productosBajos} productos con stock bajo.`);
+              ToastService.warning(`Atención: Hay ${resStock.productosBajos} productos con stock bajo.`);
             }
           });
         }
@@ -144,8 +144,8 @@ export default function LoginForm() {
 
       {mensaje && (
         <div className={`p-3 rounded-lg text-center ${mensaje.includes("bloqueada") || mensaje.includes("Demasiados")
-            ? "bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200"
-            : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200"
+          ? "bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200"
+          : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200"
           }`}>
           <p className="font-medium text-sm">{mensaje}</p>
         </div>
@@ -155,10 +155,10 @@ export default function LoginForm() {
         type="submit"
         disabled={bloqueado || cargando}
         className={`w-full py-3 rounded-lg transition flex items-center justify-center gap-2 ${bloqueado
-            ? "bg-gray-400 dark:bg-gray-600 cursor-not-allowed"
-            : cargando
-              ? "bg-blue-500 cursor-wait"
-              : "bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800"
+          ? "bg-gray-400 dark:bg-gray-600 cursor-not-allowed"
+          : cargando
+            ? "bg-blue-500 cursor-wait"
+            : "bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800"
           } text-white font-medium`}
       >
         {cargando ? (

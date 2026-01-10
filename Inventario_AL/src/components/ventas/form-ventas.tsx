@@ -17,13 +17,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  Plus, 
-  Save, 
-  Trash2, 
-  FileText, 
-  Search, 
-  User, 
+import {
+  Plus,
+  Save,
+  Trash2,
+  FileText,
+  Search,
+  User,
   Building,
   X,
   BadgeCheck,
@@ -37,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import ToastService from "@/services/toast";
 import { ventasService, type ClienteBusquedaResponse, type ClienteData } from "@/services/ventas";
 import { getUsuarioActual } from "@/services/auth";
+import { obtenerBodegas, type Bodega } from "@/services/compras";
 
 // Modal Component
 import {
@@ -136,17 +137,16 @@ export default function FormVentas({
   const [filtroCategoria, setFiltroCategoria] = useState("todos");
   const [errores, setErrores] = useState<string[]>([]);
   const [advertencias, setAdvertencias] = useState<string[]>([]);
-  
-  const [bodegas] = useState([
-    { id_bodega: 1, nombre: "Bodega Principal" },
-    { id_bodega: 2, nombre: "Bodega Secundaria" }
-  ]);
+
+  const [bodegas, setBodegas] = useState<Bodega[]>([]);
+  const [bodegaExhibicionId, setBodegaExhibicionId] = useState<number | null>(null);
 
   // Estado para el modal de confirmación
   const [showModalConfirmacion, setShowModalConfirmacion] = useState(false);
   const [ventaDataPendiente, setVentaDataPendiente] = useState<VentaRequest | null>(null);
 
   // Obtener usuario actual al cargar el componente
+  // Obtener usuario actual y bodegas al cargar el componente
   useEffect(() => {
     const usuario = getUsuarioActual();
     if (usuario) {
@@ -155,6 +155,28 @@ export default function FormVentas({
       ToastService.error("No se pudo obtener el usuario. Por favor, inicie sesión nuevamente.");
       onCerrar();
     }
+
+    const cargarBodegas = async () => {
+      try {
+        const response = await obtenerBodegas();
+        if (response.success && response.data) {
+          setBodegas(response.data);
+          const exhibicion = response.data.find(b => b.tipo === 'exhibicion');
+          if (exhibicion) {
+            setBodegaExhibicionId(exhibicion.id_bodega);
+          } else {
+            // Fallback to first if no exhibition found, or handle error
+            console.warn("No se encontró bodega de tipo exhibición");
+            if (response.data.length > 0) {
+              setBodegaExhibicionId(response.data[0].id_bodega);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error cargando bodegas:", error);
+      }
+    };
+    cargarBodegas();
   }, []);
 
   // Validación automática cuando cambian los datos
@@ -186,12 +208,12 @@ export default function FormVentas({
     if (!cliente?.nombres || cliente.nombres.trim() === "") {
       erroresTemp.push("El nombre del cliente es obligatorio.");
     }
-    
+
     // Validar que el nombre tenga al menos 2 caracteres
     if (cliente?.nombres && cliente.nombres.trim().length < 2) {
       erroresTemp.push("El nombre del cliente debe tener al menos 2 caracteres.");
     }
-    
+
     if (!cliente?.cedula_ruc || cliente.cedula_ruc.trim() === "") {
       erroresTemp.push("La cédula o RUC del cliente es obligatoria.");
     } else {
@@ -200,14 +222,14 @@ export default function FormVentas({
         erroresTemp.push("La cédula o RUC debe contener solo números y tener 10 o 13 dígitos.");
       }
     }
-    
+
     // Validar email si se proporciona
     if (cliente?.correo && cliente.correo.trim() !== "") {
       if (!validarEmail(cliente.correo)) {
         erroresTemp.push("El correo electrónico no tiene un formato válido.");
       }
     }
-    
+
     // Validar teléfono si se proporciona
     if (cliente?.telefono && cliente.telefono.trim() !== "") {
       if (!validarTelefono(cliente.telefono)) {
@@ -235,7 +257,7 @@ export default function FormVentas({
         erroresTemp.push(`Producto ${index + 1}: Cantidad debe ser mayor a 0.`);
       if (!detalle.id_bodega)
         erroresTemp.push(`Producto ${index + 1}: Debe seleccionar una bodega.`);
-      
+
       if (detalle.precio_unitario <= 0) {
         erroresTemp.push(`Producto ${index + 1}: El precio debe ser mayor a 0.`);
       }
@@ -246,18 +268,18 @@ export default function FormVentas({
           erroresTemp.push(
             `Producto ${prod.nombre}: Stock insuficiente (disponible ${prod.cantidad_disponible}).`
           );
-        
+
         // Advertencia si precio es muy diferente al base
         const porcentajeDiferencia = Math.abs((detalle.precio_unitario - prod.precio) / prod.precio);
         if (porcentajeDiferencia > 0.5) {
           advertenciasTemp.push(`Producto "${prod.nombre}": El precio ingresado difiere significativamente del precio base (${(porcentajeDiferencia * 100).toFixed(1)}%)`);
         }
-        
+
         // Advertencia si stock es bajo
         if (prod.cantidad_disponible < 10 && prod.cantidad_disponible > 0) {
           advertenciasTemp.push(`Producto "${prod.nombre}": Stock bajo (${prod.cantidad_disponible} unidades)`);
         }
-        
+
         // Advertencia si stock es crítico
         if (prod.cantidad_disponible <= 0) {
           advertenciasTemp.push(`Producto "${prod.nombre}": Sin stock disponible`);
@@ -270,26 +292,26 @@ export default function FormVentas({
       if (!credito.numero_cuotas || credito.numero_cuotas <= 0) {
         erroresTemp.push("El número de cuotas debe ser mayor a 0.");
       }
-      
+
       if (credito.numero_cuotas > 36) {
         erroresTemp.push("El número máximo de cuotas es 36.");
       }
-      
+
       if (!credito.fecha_vencimiento) {
         erroresTemp.push("Debe especificar la fecha de vencimiento de la primera cuota.");
       } else {
         const fechaVencimiento = new Date(credito.fecha_vencimiento);
         const fechaHoy = new Date();
         fechaHoy.setHours(0, 0, 0, 0);
-        
+
         if (fechaVencimiento < fechaHoy) {
           erroresTemp.push("La fecha de vencimiento no puede ser anterior a hoy.");
         }
-        
+
         // Validar que la fecha no sea más de 5 años en el futuro
         const fechaMaxima = new Date();
         fechaMaxima.setFullYear(fechaMaxima.getFullYear() + 5);
-        
+
         if (fechaVencimiento > fechaMaxima) {
           erroresTemp.push("La fecha de vencimiento no puede ser más de 5 años en el futuro.");
         }
@@ -326,17 +348,17 @@ export default function FormVentas({
   const productosFiltrados = useMemo(() => {
     return productos.filter(producto => {
       const searchTerm = busquedaProducto.toLowerCase();
-      const coincideBusqueda = 
+      const coincideBusqueda =
         !busquedaProducto ||
         producto.nombre.toLowerCase().includes(searchTerm) ||
         (producto.marca && producto.marca.toLowerCase().includes(searchTerm)) ||
         (producto.modelo && producto.modelo.toLowerCase().includes(searchTerm)) ||
         (producto.descripcion && producto.descripcion.toLowerCase().includes(searchTerm));
-      
-      const coincideCategoria = 
-        filtroCategoria === "todos" || 
+
+      const coincideCategoria =
+        filtroCategoria === "todos" ||
         producto.categoria === filtroCategoria;
-      
+
       return coincideBusqueda && coincideCategoria;
     });
   }, [productos, busquedaProducto, filtroCategoria]);
@@ -351,11 +373,11 @@ export default function FormVentas({
     setBuscandoCliente(true);
     try {
       const response = await ventasService.buscarCliente(buscarCedula.trim());
-      
+
       if (response && response.success && response.data) {
         const clienteData = response.data;
         setClienteBusqueda(clienteData);
-        
+
         // Determinar qué datos usar
         let datosUsar = clienteData.datos_cliente;
         if (clienteData.datos_usuario && !clienteData.datos_cliente) {
@@ -444,12 +466,12 @@ export default function FormVentas({
       cantidad: 1,
       precio_unitario: precio,
       subtotal: precio * 1,
-      id_bodega: 1,
+      id_bodega: bodegaExhibicionId || 0, // Usar ID de exhibición
       producto: producto
     };
-    
+
     setDetalles(prev => [...prev, nuevoDetalle]);
-    
+
     if (producto) {
       setBusquedaProducto("");
     }
@@ -462,7 +484,7 @@ export default function FormVentas({
       ToastService.warning("Este producto ya está en la venta");
       return;
     }
-    
+
     agregarProducto(producto);
     ToastService.success(`Producto "${producto.nombre}" agregado`);
   };
@@ -472,7 +494,7 @@ export default function FormVentas({
     setDetalles(prev => {
       const nuevosDetalles = [...prev];
       const detalleActual = { ...nuevosDetalles[index] };
-      
+
       if (campo === 'id_producto') {
         detalleActual.id_producto = Number(valor) || 0;
       } else if (campo === 'cantidad') {
@@ -480,7 +502,7 @@ export default function FormVentas({
       } else if (campo === 'precio_unitario') {
         detalleActual.precio_unitario = Number(valor) || 0;
       } else if (campo === 'id_bodega') {
-        detalleActual.id_bodega = Number(valor) || 1;
+        detalleActual.id_bodega = bodegaExhibicionId || Number(valor) || 0; // Forzar exhibición
       }
 
       if (campo === "id_producto") {
@@ -522,7 +544,7 @@ export default function FormVentas({
   // Calcular el total de la venta (con descuentos)
   const calcularTotal = (): number => {
     const subtotal = calcularSubtotal();
-    
+
     // Aplicar descuento si es empleado
     if (descuentoAplicado && porcentajeDescuento) {
       const porcentajeStr = porcentajeDescuento.replace('%', '').replace(',', '.');
@@ -530,7 +552,7 @@ export default function FormVentas({
       const descuentoDecimal = porcentaje / 100;
       return subtotal * (1 - descuentoDecimal);
     }
-    
+
     return subtotal;
   };
 
@@ -554,21 +576,21 @@ export default function FormVentas({
   // Validación de formato de cédula/RUC
   const validarCedulaRuc = (cedula: string): boolean => {
     if (!cedula || cedula.trim() === "") return false;
-    
+
     // Validar que solo contenga números (para cédula/RUC ecuatoriano)
     const soloNumeros = /^\d+$/.test(cedula);
     if (!soloNumeros) return false;
-    
+
     // Validar longitud (cédula: 10 dígitos, RUC: 13 dígitos)
     if (cedula.length !== 10 && cedula.length !== 13) return false;
-    
+
     return true;
   };
 
   // Validación de formato de email
   const validarEmail = (email: string): boolean => {
     if (!email || email.trim() === "") return true; // Email es opcional
-    
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   };
@@ -576,7 +598,7 @@ export default function FormVentas({
   // Validación de formato de teléfono
   const validarTelefono = (telefono: string): boolean => {
     if (!telefono || telefono.trim() === "") return true; // Teléfono es opcional
-    
+
     // Aceptar números, espacios, guiones y paréntesis
     const telefonoRegex = /^[\d\s\-\+\(\)]+$/;
     return telefonoRegex.test(telefono);
@@ -592,7 +614,7 @@ export default function FormVentas({
   const handleRegistrar = () => {
     // Primero actualizar validación
     validarFormularioEnTiempoReal();
-    
+
     // Verificar si hay errores después de la validación
     if (errores.length > 0) {
       ToastService.error("Corrija los errores antes de registrar la venta");
@@ -605,7 +627,7 @@ export default function FormVentas({
     }
 
     const total = calcularTotal();
-    
+
     if (!cliente) {
       ToastService.error("Datos del cliente no válidos");
       return;
@@ -824,7 +846,7 @@ export default function FormVentas({
 
       {/* Resto del código permanece igual... */}
       {/* (El resto del componente es idéntico al que proporcionaste) */}
-      
+
       {/* Información del Cliente */}
       <Card>
         <CardHeader>
@@ -924,12 +946,12 @@ export default function FormVentas({
                       )}
                     </div>
                     <div className="text-sm">
-                      {clienteBusqueda.datos_usuario?.nombre || clienteBusqueda.datos_cliente?.nombres} 
+                      {clienteBusqueda.datos_usuario?.nombre || clienteBusqueda.datos_cliente?.nombres}
                       {clienteBusqueda.datos_cliente?.apellidos && ` ${clienteBusqueda.datos_cliente.apellidos}`}
                     </div>
                     {clienteBusqueda.es_empleado && clienteBusqueda.descuento_info && (
                       <div className="text-sm text-green-700">
-                        Descuento aplicado: {clienteBusqueda.descuento_info.porcentaje_texto} 
+                        Descuento aplicado: {clienteBusqueda.descuento_info.porcentaje_texto}
                         (${formatPrecio(clienteBusqueda.descuento_info.monto)})
                       </div>
                     )}
@@ -980,9 +1002,9 @@ export default function FormVentas({
                 maxLength={13}
               />
               <p className="text-xs text-gray-500 mt-1">
-                {cliente.cedula_ruc.length === 10 ? "Cédula válida (10 dígitos)" : 
-                 cliente.cedula_ruc.length === 13 ? "RUC válido (13 dígitos)" : 
-                 "Ingrese 10 (cédula) o 13 (RUC) dígitos"}
+                {cliente.cedula_ruc.length === 10 ? "Cédula válida (10 dígitos)" :
+                  cliente.cedula_ruc.length === 13 ? "RUC válido (13 dígitos)" :
+                    "Ingrese 10 (cédula) o 13 (RUC) dígitos"}
               </p>
             </div>
             <div>
@@ -1146,7 +1168,7 @@ export default function FormVentas({
                   </Button>
                 )}
               </div>
-              
+
               <Select value={filtroCategoria} onValueChange={setFiltroCategoria}>
                 <SelectTrigger className="w-full sm:w-48">
                   <SelectValue placeholder="Todas las categorías" />
@@ -1186,18 +1208,17 @@ export default function FormVentas({
                       <div className="flex-1">
                         <div className="font-medium text-gray-900">{producto.nombre}</div>
                         <div className="text-xs text-gray-600 mt-1">
-                          {producto.marca} {producto.modelo} 
+                          {producto.marca} {producto.modelo}
                           {producto.categoria && ` • ${producto.categoria}`}
                         </div>
                         <div className="flex gap-2 mt-1">
                           <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
                             ${formatPrecio(producto.precio)}
                           </span>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            producto.cantidad_disponible <= 0 ? "bg-red-100 text-red-800" :
+                          <span className={`text-xs px-2 py-1 rounded ${producto.cantidad_disponible <= 0 ? "bg-red-100 text-red-800" :
                             producto.cantidad_disponible < 10 ? "bg-yellow-100 text-yellow-800" :
-                            "bg-blue-100 text-blue-800"
-                          }`}>
+                              "bg-blue-100 text-blue-800"
+                            }`}>
                             Stock: {producto.cantidad_disponible}
                           </span>
                         </div>
@@ -1225,15 +1246,14 @@ export default function FormVentas({
                 {detalles.map((detalle, i) => {
                   const producto = productos.find(p => p.id_producto === detalle.id_producto);
                   const stockSuficiente = producto && detalle.cantidad <= producto.cantidad_disponible;
-                  
+
                   return (
                     <div
                       key={i}
-                      className={`border rounded-lg p-4 shadow-sm ${
-                        !stockSuficiente ? "border-red-200 bg-red-50" :
+                      className={`border rounded-lg p-4 shadow-sm ${!stockSuficiente ? "border-red-200 bg-red-50" :
                         producto && producto.cantidad_disponible < 10 ? "border-yellow-200 bg-yellow-50" :
-                        "border-gray-200 bg-white"
-                      }`}
+                          "border-gray-200 bg-white"
+                        }`}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-start gap-4">
                         {/* Producto */}
@@ -1250,8 +1270,8 @@ export default function FormVentas({
                             </SelectTrigger>
                             <SelectContent>
                               {productos.map((prod) => (
-                                <SelectItem 
-                                  key={prod.id_producto} 
+                                <SelectItem
+                                  key={prod.id_producto}
                                   value={prod.id_producto.toString()}
                                   disabled={prod.cantidad_disponible <= 0}
                                 >
@@ -1264,11 +1284,10 @@ export default function FormVentas({
                                       <span className="text-xs bg-green-100 text-green-700 px-1 rounded">
                                         ${formatPrecio(prod.precio)}
                                       </span>
-                                      <span className={`text-xs px-1 rounded ${
-                                        prod.cantidad_disponible <= 0 ? "bg-red-100 text-red-700" :
+                                      <span className={`text-xs px-1 rounded ${prod.cantidad_disponible <= 0 ? "bg-red-100 text-red-700" :
                                         prod.cantidad_disponible < 10 ? "bg-yellow-100 text-yellow-700" :
-                                        "bg-blue-100 text-blue-700"
-                                      }`}>
+                                          "bg-blue-100 text-blue-700"
+                                        }`}>
                                         Stock: {prod.cantidad_disponible}
                                       </span>
                                     </div>
@@ -1277,13 +1296,13 @@ export default function FormVentas({
                               ))}
                             </SelectContent>
                           </Select>
-                          
+
                           {/* Información del producto seleccionado */}
                           {detalle.producto && (
                             <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
                               <div className="font-medium text-blue-900">{detalle.producto.nombre}</div>
                               <div className="text-sm text-blue-700 mt-1">
-                                <span className="font-medium">Marca:</span> {detalle.producto.marca} • 
+                                <span className="font-medium">Marca:</span> {detalle.producto.marca} •
                                 <span className="font-medium ml-2">Modelo:</span> {detalle.producto.modelo}
                               </div>
                               {detalle.producto.descripcion && (
@@ -1297,27 +1316,7 @@ export default function FormVentas({
 
                         {/* Controles */}
                         <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
-                          {/* Bodega */}
-                          <div className="w-full sm:w-32">
-                            <Label className="block text-sm font-medium mb-1 text-gray-700">
-                              Bodega *
-                            </Label>
-                            <Select
-                              value={detalle.id_bodega.toString()}
-                              onValueChange={(v) => actualizarDetalle(i, "id_bodega", v)}
-                            >
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {bodegas.map((bodega) => (
-                                  <SelectItem key={bodega.id_bodega} value={bodega.id_bodega.toString()}>
-                                    {bodega.nombre}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
+
 
                           {/* Cantidad */}
                           <div className="w-full sm:w-24">
@@ -1335,11 +1334,10 @@ export default function FormVentas({
                               }
                             />
                             {producto && (
-                              <div className={`text-xs mt-1 ${
-                                detalle.cantidad > producto.cantidad_disponible ? "text-red-600 font-medium" :
+                              <div className={`text-xs mt-1 ${detalle.cantidad > producto.cantidad_disponible ? "text-red-600 font-medium" :
                                 producto.cantidad_disponible < 10 ? "text-yellow-600" :
-                                "text-gray-500"
-                              }`}>
+                                  "text-gray-500"
+                                }`}>
                                 Stock: {producto.cantidad_disponible}
                                 {detalle.cantidad > producto.cantidad_disponible && " (INSUFICIENTE)"}
                               </div>
@@ -1444,7 +1442,7 @@ export default function FormVentas({
                         ${calcularTotal().toFixed(2)}
                       </span>
                     </div>
-                    
+
                     <div className="text-sm text-gray-600">
                       {detalles.length} producto(s) vendido(s)
                       {descuentoAplicado && ` • Descuento aplicado: ${porcentajeDescuento}`}
@@ -1525,7 +1523,7 @@ export default function FormVentas({
           className="bg-green-600 hover:bg-green-700 w-full sm:w-auto"
           disabled={isBotonesDeshabilitados()}
         >
-          <Save className="w-4 h-4 mr-2" /> 
+          <Save className="w-4 h-4 mr-2" />
           {validacionEspecial ? "Validar Datos" : "Registrar Venta"}
         </Button>
       </div>

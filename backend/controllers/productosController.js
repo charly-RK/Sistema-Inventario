@@ -1,4 +1,4 @@
-// controllers/productosController.js
+// Controlador de productos
 const Product = require('../models/productosModel');
 const multer = require('multer');
 const path = require('path');

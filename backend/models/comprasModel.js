@@ -580,12 +580,14 @@ const devolverCompra = async (id_factura_compra, items, motivo, id_usuario) => {
 
 module.exports = {
   crearCompra: registrarCompra,
+  registrarCompra, // Added alias
   obtenerCompras: obtenerFacturas,
   obtenerFacturas,
   obtenerCompraPorId: obtenerDetalleFactura,
-  obtenerDetalleFactura, // Added this
+  obtenerDetalleFactura,
   anularCompra,
   sugerirPrecioCompraProveedor: obtenerPrecioCompraProveedor,
+  obtenerPrecioCompraProveedor, // Added alias
   actualizarCompra,
   devolverCompra,
   obtenerBodegas,

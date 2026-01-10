@@ -1,6 +1,6 @@
 const API_URL = "http://localhost:5000/api/productos";
 
-// Interfaces TypeScript
+// Interfaces de TypeScript
 export interface ProductoBodega {
   id_bodega: number;
   stock: number;
@@ -101,13 +101,13 @@ export interface AjusteStockData {
 export const crearProducto = async (productoData: CrearProductoData): Promise<any> => {
   try {
     const formData = new FormData();
-    
+
     // Agregar campos básicos
     formData.append('nombre', productoData.nombre);
     formData.append('marca', productoData.marca);
     formData.append('modelo', productoData.modelo);
     formData.append('precio', productoData.precio.toString());
-    
+
     if (productoData.descripcion) formData.append('descripcion', productoData.descripcion);
     if (productoData.cantidad_disponible) formData.append('cantidad_disponible', productoData.cantidad_disponible.toString());
     if (productoData.stock_minimo) formData.append('stock_minimo', productoData.stock_minimo.toString());
@@ -115,7 +115,7 @@ export const crearProducto = async (productoData: CrearProductoData): Promise<an
     if (productoData.id_proveedor) formData.append('id_proveedor', productoData.id_proveedor.toString());
     if (productoData.codigo_proveedor) formData.append('codigo_proveedor', productoData.codigo_proveedor);
     if (productoData.precio_compra) formData.append('precio_compra', productoData.precio_compra.toString());
-    
+
     // Agregar imágenes
     if (productoData.imagenes) {
       productoData.imagenes.forEach((imagen, index) => {
@@ -135,13 +135,13 @@ export const crearProducto = async (productoData: CrearProductoData): Promise<an
       const errorData = await res.json();
       throw new Error(errorData.message || "Error al crear producto");
     }
-    
+
     return await res.json();
   } catch (error) {
     console.error("Error creando producto:", error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : "Error de conexión con el servidor" 
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Error de conexión con el servidor"
     };
   }
 };
@@ -149,16 +149,16 @@ export const crearProducto = async (productoData: CrearProductoData): Promise<an
 /**
  * Obtener todos los productos
  */
-export const obtenerProductos = async (): Promise<{success: boolean; productos?: Producto[]; message?: string}> => {
+export const obtenerProductos = async (): Promise<{ success: boolean; productos?: Producto[]; message?: string }> => {
   try {
     const res = await fetch(API_URL);
     if (!res.ok) throw new Error("Error al obtener productos");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener productos:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };
@@ -166,16 +166,16 @@ export const obtenerProductos = async (): Promise<{success: boolean; productos?:
 /**
  * Obtener producto por ID
  */
-export const obtenerProductoPorId = async (id: number): Promise<{success: boolean; producto?: Producto; message?: string}> => {
+export const obtenerProductoPorId = async (id: number): Promise<{ success: boolean; producto?: Producto; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/${id}`);
     if (!res.ok) throw new Error("Error al obtener producto");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener producto:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };
@@ -186,7 +186,7 @@ export const obtenerProductoPorId = async (id: number): Promise<{success: boolea
 export const actualizarProducto = async (id: number, productoData: ActualizarProductoData): Promise<any> => {
   try {
     const formData = new FormData();
-    
+
     // Agregar campos actualizados
     if (productoData.nombre) formData.append('nombre', productoData.nombre);
     if (productoData.marca) formData.append('marca', productoData.marca);
@@ -199,14 +199,14 @@ export const actualizarProducto = async (id: number, productoData: ActualizarPro
     if (productoData.id_proveedor !== undefined) formData.append('id_proveedor', productoData.id_proveedor.toString());
     if (productoData.codigo_proveedor !== undefined) formData.append('codigo_proveedor', productoData.codigo_proveedor);
     if (productoData.precio_compra !== undefined) formData.append('precio_compra', productoData.precio_compra.toString());
-    
+
     // Agregar IDs de imágenes a eliminar
     if (productoData.eliminarImagenesIds) {
       productoData.eliminarImagenesIds.forEach(id => {
         formData.append('eliminarImagenesIds', id.toString());
       });
     }
-    
+
     // Agregar nuevas imágenes
     if (productoData.nuevasImagenes) {
       productoData.nuevasImagenes.forEach((imagen, index) => {
@@ -226,13 +226,13 @@ export const actualizarProducto = async (id: number, productoData: ActualizarPro
       const errorData = await res.json();
       throw new Error(errorData.message || "Error al actualizar producto");
     }
-    
+
     return await res.json();
   } catch (error) {
     console.error("Error al actualizar producto:", error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Error al conectar con el servidor"
     };
   }
 };
@@ -240,7 +240,7 @@ export const actualizarProducto = async (id: number, productoData: ActualizarPro
 /**
  * Ajustar stock
  */
-export const ajustarStock = async (id: number, data: AjusteStockData): Promise<{success: boolean; producto?: Producto; message?: string}> => {
+export const ajustarStock = async (id: number, data: AjusteStockData): Promise<{ success: boolean; producto?: Producto; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/${id}/stock`, {
       method: "PATCH",
@@ -250,18 +250,18 @@ export const ajustarStock = async (id: number, data: AjusteStockData): Promise<{
       },
       body: JSON.stringify(data)
     });
-    
+
     if (!res.ok) {
       const errorData = await res.json();
       throw new Error(errorData.message || "Error al ajustar stock");
     }
-    
+
     return await res.json();
   } catch (error) {
     console.error("Error al ajustar stock:", error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Error al conectar con el servidor"
     };
   }
 };
@@ -269,18 +269,18 @@ export const ajustarStock = async (id: number, data: AjusteStockData): Promise<{
 /**
  * Obtener productos con stock bajo
  */
-export const obtenerProductosStockBajo = async (umbral?: number): Promise<{success: boolean; productos?: Producto[]; message?: string}> => {
+export const obtenerProductosStockBajo = async (umbral?: number): Promise<{ success: boolean; productos?: Producto[]; message?: string }> => {
   try {
     const url = umbral ? `${API_URL}/stock-bajo?umbral=${umbral}` : `${API_URL}/stock-bajo`;
     const res = await fetch(url);
-    
+
     if (!res.ok) throw new Error("Error al obtener productos con stock bajo");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener productos con stock bajo:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };
@@ -288,7 +288,7 @@ export const obtenerProductosStockBajo = async (umbral?: number): Promise<{succe
 /**
  * Eliminar producto
  */
-export const eliminarProducto = async (id: number): Promise<{success: boolean; message?: string}> => {
+export const eliminarProducto = async (id: number): Promise<{ success: boolean; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/${id}`, {
       method: "DELETE",
@@ -296,18 +296,18 @@ export const eliminarProducto = async (id: number): Promise<{success: boolean; m
         "x-auth-token": localStorage.getItem("token") || ""
       }
     });
-    
+
     if (!res.ok) {
       const errorData = await res.json();
       throw new Error(errorData.message || "Error al eliminar producto");
     }
-    
+
     return await res.json();
   } catch (error) {
     console.error("Error al eliminar producto:", error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Error al conectar con el servidor"
     };
   }
 };
@@ -315,16 +315,16 @@ export const eliminarProducto = async (id: number): Promise<{success: boolean; m
 /**
  * Obtener categorías disponibles
  */
-export const obtenerCategorias = async (): Promise<{success: boolean; categorias?: Categoria[]; message?: string}> => {
+export const obtenerCategorias = async (): Promise<{ success: boolean; categorias?: Categoria[]; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/categorias`);
     if (!res.ok) throw new Error("Error al obtener categorías");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener categorías:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };
@@ -332,16 +332,16 @@ export const obtenerCategorias = async (): Promise<{success: boolean; categorias
 /**
  * Obtener proveedores disponibles
  */
-export const obtenerProveedores = async (): Promise<{success: boolean; proveedores?: Proveedor[]; message?: string}> => {
+export const obtenerProveedores = async (): Promise<{ success: boolean; proveedores?: Proveedor[]; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/proveedores`);
     if (!res.ok) throw new Error("Error al obtener proveedores");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener proveedores:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };
@@ -349,16 +349,16 @@ export const obtenerProveedores = async (): Promise<{success: boolean; proveedor
 /**
  * Obtener bodegas disponibles
  */
-export const obtenerBodegas = async (): Promise<{success: boolean; bodegas?: Bodega[]; message?: string}> => {
+export const obtenerBodegas = async (): Promise<{ success: boolean; bodegas?: Bodega[]; message?: string }> => {
   try {
     const res = await fetch(`${API_URL}/bodegas`);
     if (!res.ok) throw new Error("Error al obtener bodegas");
     return await res.json();
   } catch (error) {
     console.error("Error al obtener bodegas:", error);
-    return { 
-      success: false, 
-      message: "Error al conectar con el servidor" 
+    return {
+      success: false,
+      message: "Error al conectar con el servidor"
     };
   }
 };

@@ -480,7 +480,7 @@ const VerFacturaVenta: React.FC<VerFacturaVentaProps> = ({ factura, open, onClos
     // 5. Pie de Página (Totales y Formas de Pago)
     const finalY = (doc as any).lastAutoTable.finalY + 5;
     const subtotal = calcularSubtotal();
-    const iva = subtotal * 0.12;
+    const iva = subtotal * 0.15;
     const total = Number(factura.total);
 
     // Información Adicional (Izquierda)
@@ -539,14 +539,14 @@ const VerFacturaVenta: React.FC<VerFacturaVentaProps> = ({ factura, open, onClos
       currentY += rowHeight;
     };
 
-    drawTotalRow("SUBTOTAL 12%", formatCurrency(subtotal));
+    drawTotalRow("SUBTOTAL 15%", formatCurrency(subtotal));
     drawTotalRow("SUBTOTAL 0%", "$0.00");
     drawTotalRow("SUBTOTAL NO OBJETO IVA", "$0.00");
     drawTotalRow("SUBTOTAL EXENTO IVA", "$0.00");
     drawTotalRow("SUBTOTAL SIN IMPUESTOS", formatCurrency(subtotal));
     drawTotalRow("DESCUENTO", "$0.00");
     drawTotalRow("ICE", "$0.00");
-    drawTotalRow("IVA 12%", formatCurrency(iva));
+    drawTotalRow("IVA 15%", formatCurrency(iva));
     drawTotalRow("PROPINA", "$0.00");
 
     doc.setFont("helvetica", "bold");
@@ -870,9 +870,9 @@ const VerFacturaVenta: React.FC<VerFacturaVentaProps> = ({ factura, open, onClos
                     </span>
                   </div>
                   <div className="flex justify-between text-base">
-                    <span className="font-semibold text-gray-700">IVA (12%):</span>
+                    <span className="font-semibold text-gray-700">IVA (15%):</span>
                     <span className="font-medium text-gray-900">
-                      {formatCurrency(calcularSubtotal() * 0.12)}
+                      {formatCurrency(calcularSubtotal() * 0.15)}
                     </span>
                   </div>
                   <div className="border-t pt-3">

@@ -21,12 +21,12 @@ export function InventoryOverview({ inventarioPorUbicacion = [], inventarioPorCa
   const totalEnExhibicion = inventarioPorUbicacion
     .filter(u => u.ubicacion?.toLowerCase().includes('exhibición') || u.ubicacion?.toLowerCase().includes('exhibicion'))
     .reduce((sum, u) => sum + parseInt(u.cantidad_total.toString()), 0);
-  
+
   const totalEnBodega = inventarioPorUbicacion
     .filter(u => u.ubicacion?.toLowerCase().includes('bodega'))
     .reduce((sum, u) => sum + parseInt(u.cantidad_total.toString()), 0);
 
-const inventoryData = [
+  const inventoryData = [
     { name: "En exhibición", value: totalEnExhibicion, color: "hsl(var(--primary))" },
     { name: "En bodega", value: totalEnBodega, color: "hsl(var(--success))" },
   ];
@@ -53,15 +53,16 @@ const inventoryData = [
         <CardTitle>Resumen de Inventario</CardTitle>
         <CardDescription>
           Estado actual del inventario por ubicación y categoría
-        </CardDescription>  
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="status" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="status">Por Estado</TabsTrigger>
             <TabsTrigger value="category">Por Categoría</TabsTrigger>
+            <TabsTrigger value="value">Por Valor</TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="status" className="space-y-4">
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
@@ -71,7 +72,7 @@ const inventoryData = [
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, value, percent }) => 
+                    label={({ name, value, percent }) =>
                       `${name}: ${value} (${(percent * 100).toFixed(0)}%)`
                     }
                     outerRadius={100}
@@ -82,7 +83,7 @@ const inventoryData = [
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip 
+                  <Tooltip
                     formatter={(value: number) => [value, "Productos"]}
                     contentStyle={{
                       backgroundColor: "hsl(var(--background))",
@@ -95,25 +96,25 @@ const inventoryData = [
               </ResponsiveContainer>
             </div>
           </TabsContent>
-          
+
           <TabsContent value="category" className="space-y-4">
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis 
-                    dataKey="category" 
+                  <XAxis
+                    dataKey="category"
                     stroke="hsl(var(--muted-foreground))"
                     tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
                     angle={-45}
                     textAnchor="end"
                     height={80}
                   />
-                  <YAxis 
+                  <YAxis
                     stroke="hsl(var(--muted-foreground))"
                     tick={{ fill: "hsl(var(--muted-foreground))" }}
                   />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--background))",
                       border: "1px solid hsl(var(--border))",
@@ -123,6 +124,39 @@ const inventoryData = [
                   />
                   <Bar dataKey="exhibicion" stackId="a" fill="hsl(var(--primary))" name="En exhibición" />
                   <Bar dataKey="bodega" stackId="a" fill="hsl(var(--success))" name="En bodega" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="value" className="space-y-4">
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={inventarioPorCategoria} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis
+                    dataKey="categoria"
+                    stroke="hsl(var(--muted-foreground))"
+                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                  />
+                  <YAxis
+                    stroke="hsl(var(--muted-foreground))"
+                    tick={{ fill: "hsl(var(--muted-foreground))" }}
+                    tickFormatter={(value) => `$${value}`}
+                  />
+                  <Tooltip
+                    formatter={(value: number) => [`$${value.toLocaleString()}`, "Valor Total"]}
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--background))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "var(--radius)",
+                      color: "hsl(var(--foreground))"
+                    }}
+                  />
+                  <Bar dataKey="valor_total" fill="hsl(var(--primary))" name="Valor Total" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

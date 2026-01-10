@@ -1,3 +1,5 @@
+import { secureStorage } from '../utils/storage';
+
 const API_URL = "http://localhost:5000/api/historial";
 
 export interface MovimientoInventario {
@@ -37,7 +39,7 @@ export interface FiltrosHistorial {
 export const obtenerHistorial = async (filtros: FiltrosHistorial = {}): Promise<HistorialResponse> => {
     const { pagina = 1, limite = 100, filtro = '', fechaInicio = '', fechaFin = '', tipo = '' } = filtros;
     try {
-        const token = localStorage.getItem("token");
+        const token = secureStorage.getItem("token");
         const queryParams = new URLSearchParams({
             pagina: pagina.toString(),
             limite: limite.toString(),

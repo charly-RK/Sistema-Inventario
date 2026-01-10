@@ -18,7 +18,7 @@ const obtenerResumenUbicaciones = async (req, res) => {
       GROUP BY p.id_producto, p.nombre, p.marca, p.modelo, p.cantidad_disponible
       ORDER BY p.nombre
     `);
-    
+
     res.json({
       success: true,
       data: result.rows
@@ -36,10 +36,10 @@ const obtenerResumenUbicaciones = async (req, res) => {
 const moverAExhibicion = async (req, res) => {
   const client = await pool.connect();
   try {
-    const { id_producto, cantidad, id_bodega_exhibicion = null } = req.body;
-    
+    const { id_producto, cantidad, id_bodega_exhibicion = null, id_bodega_origen = null } = req.body;
+
     const id_usuario = req.user?.id || req.user?.id_usuario;
-    
+
     if (!id_usuario) {
       return res.status(401).json({
         success: false,
@@ -60,20 +60,39 @@ const moverAExhibicion = async (req, res) => {
       id_bodega_exh = bodegaRes.rows[0].id_bodega;
     }
 
-    const bodegaAlmacenRes = await client.query(
-      `SELECT ib.id_bodega, ib.stock, b.nombre 
-       FROM inventario_bodega ib 
-       JOIN bodegas b ON ib.id_bodega = b.id_bodega 
-       WHERE ib.id_producto = $1 AND b.tipo = 'bodega' AND ib.stock >= $2 
-       ORDER BY ib.stock DESC LIMIT 1`,
-      [id_producto, cantidad]
-    );
+    // Identificar bodega de origen
+    let bodega_origen;
 
-    if (bodegaAlmacenRes.rowCount === 0) {
-      throw new Error('No hay suficiente stock en bodegas de almacenamiento');
+    if (id_bodega_origen) {
+      // Si se especifica origen, verificar que tenga stock
+      const bodegaSpecRes = await client.query(
+        `SELECT ib.id_bodega, ib.stock, b.nombre 
+         FROM inventario_bodega ib 
+         JOIN bodegas b ON ib.id_bodega = b.id_bodega 
+         WHERE ib.id_producto = $1 AND b.id_bodega = $2 AND ib.stock >= $3`,
+        [id_producto, id_bodega_origen, cantidad]
+      );
+
+      if (bodegaSpecRes.rowCount === 0) {
+        throw new Error('La bodega seleccionada no tiene suficiente stock');
+      }
+      bodega_origen = bodegaSpecRes.rows[0];
+    } else {
+      // Comportamiento original: buscar automáticamente
+      const bodegaAlmacenRes = await client.query(
+        `SELECT ib.id_bodega, ib.stock, b.nombre 
+         FROM inventario_bodega ib 
+         JOIN bodegas b ON ib.id_bodega = b.id_bodega 
+         WHERE ib.id_producto = $1 AND b.tipo = 'bodega' AND ib.stock >= $2 
+         ORDER BY ib.stock DESC LIMIT 1`,
+        [id_producto, cantidad]
+      );
+
+      if (bodegaAlmacenRes.rowCount === 0) {
+        throw new Error('No hay suficiente stock en bodegas de almacenamiento');
+      }
+      bodega_origen = bodegaAlmacenRes.rows[0];
     }
-
-    const bodega_origen = bodegaAlmacenRes.rows[0];
 
     await client.query(
       `SELECT trasladar_producto($1, $2, $3, $4, $5, $6)`,
@@ -81,9 +100,9 @@ const moverAExhibicion = async (req, res) => {
     );
 
     await client.query('COMMIT');
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       message: `Producto movido a exhibición correctamente`,
       bodega_origen: bodega_origen.nombre,
       bodega_destino: 'Exhibición',
@@ -105,10 +124,10 @@ const moverAExhibicion = async (req, res) => {
 const moverABodega = async (req, res) => {
   const client = await pool.connect();
   try {
-    const { id_producto, cantidad, id_bodega_destino = null } = req.body;
-    
+    const { id_producto, cantidad, id_bodega_destino = null, id_bodega_origen = null } = req.body;
+
     const id_usuario = req.user?.id || req.user?.id_usuario;
-    
+
     if (!id_usuario) {
       return res.status(401).json({
         success: false,
@@ -129,20 +148,38 @@ const moverABodega = async (req, res) => {
       id_bodega_dest = bodegaRes.rows[0].id_bodega;
     }
 
-    const bodegaExhibicionRes = await client.query(
-      `SELECT ib.id_bodega, ib.stock, b.nombre 
-       FROM inventario_bodega ib 
-       JOIN bodegas b ON ib.id_bodega = b.id_bodega 
-       WHERE ib.id_producto = $1 AND b.tipo = 'exhibicion' AND ib.stock >= $2 
-       ORDER BY ib.stock DESC LIMIT 1`,
-      [id_producto, cantidad]
-    );
+    // Identificar bodega de origen (exhibición)
+    let bodega_origen;
 
-    if (bodegaExhibicionRes.rowCount === 0) {
-      throw new Error('No hay suficiente stock en exhibición');
+    if (id_bodega_origen) {
+      const bodegaSpecRes = await client.query(
+        `SELECT ib.id_bodega, ib.stock, b.nombre 
+             FROM inventario_bodega ib 
+             JOIN bodegas b ON ib.id_bodega = b.id_bodega 
+             WHERE ib.id_producto = $1 AND b.id_bodega = $2 AND ib.stock >= $3`,
+        [id_producto, id_bodega_origen, cantidad]
+      );
+
+      if (bodegaSpecRes.rowCount === 0) {
+        throw new Error('La bodega de exhibición seleccionada no tiene suficiente stock');
+      }
+      bodega_origen = bodegaSpecRes.rows[0];
+    } else {
+      // Automático
+      const bodegaExhibicionRes = await client.query(
+        `SELECT ib.id_bodega, ib.stock, b.nombre 
+         FROM inventario_bodega ib 
+         JOIN bodegas b ON ib.id_bodega = b.id_bodega 
+         WHERE ib.id_producto = $1 AND b.tipo = 'exhibicion' AND ib.stock >= $2 
+         ORDER BY ib.stock DESC LIMIT 1`,
+        [id_producto, cantidad]
+      );
+
+      if (bodegaExhibicionRes.rowCount === 0) {
+        throw new Error('No hay suficiente stock en exhibición');
+      }
+      bodega_origen = bodegaExhibicionRes.rows[0];
     }
-
-    const bodega_origen = bodegaExhibicionRes.rows[0];
 
     await client.query(
       `SELECT trasladar_producto($1, $2, $3, $4, $5, $6)`,
@@ -150,9 +187,9 @@ const moverABodega = async (req, res) => {
     );
 
     await client.query('COMMIT');
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       message: `Producto movido a bodega correctamente`,
       bodega_origen: bodega_origen.nombre,
       bodega_destino: 'Bodega',
@@ -167,6 +204,35 @@ const moverABodega = async (req, res) => {
     });
   } finally {
     client.release();
+  }
+};
+
+// Obtener detalle de stock por bodega para un producto
+const obtenerDetalleInventarioProducto = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
+            SELECT 
+                b.id_bodega,
+                b.nombre,
+                b.tipo,
+                COALESCE(ib.stock, 0) as stock
+            FROM bodegas b
+            LEFT JOIN inventario_bodega ib ON b.id_bodega = ib.id_bodega AND ib.id_producto = $1
+            WHERE b.estado = true
+            ORDER BY b.tipo, b.nombre
+        `, [id]);
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('Error obteniendo detalle de inventario:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener detalle'
+    });
   }
 };
 
@@ -190,9 +256,9 @@ const obtenerInventarioPorUbicacion = async (req, res) => {
       WHERE b.estado = true
       ORDER BY p.nombre, b.tipo, b.nombre
     `;
-    
+
     const result = await pool.query(query);
-    
+
     res.json({
       success: true,
       data: result.rows
@@ -212,7 +278,7 @@ const redistribuirStock = async (req, res) => {
   try {
     const { id_producto, cantidad_exhibicion, cantidad_bodega } = req.body;
     const id_usuario = req.user?.id || req.user?.id_usuario;
-    
+
     if (!id_producto || cantidad_exhibicion === undefined || cantidad_bodega === undefined) {
       return res.status(400).json({
         success: false,
@@ -314,5 +380,6 @@ module.exports = {
   moverAExhibicion,
   moverABodega,
   obtenerInventarioPorUbicacion,
-  redistribuirStock
+  redistribuirStock,
+  obtenerDetalleInventarioProducto
 };

@@ -14,9 +14,17 @@ export default function ReporteStockBajo() {
   const [datos, setDatos] = useState<ReporteStockBajo | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   useEffect(() => {
     cargarReporte();
   }, []);
+
+  // Resetear página cuando cambian los datos
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [datos]);
 
   const cargarReporte = async () => {
     try {
@@ -97,6 +105,18 @@ export default function ReporteStockBajo() {
     }
   };
 
+  // Lógica de paginación
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = datos?.productos.slice(indexOfFirstItem, indexOfLastItem) || [];
+  const totalPages = Math.ceil((datos?.productos.length || 0) / itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
   return (
     <div className="flex-1 space-y-6 p-6 bg-gradient-dashboard min-h-screen">
       <div className="flex items-center justify-between">
@@ -143,48 +163,78 @@ export default function ReporteStockBajo() {
           {loading ? (
             <div className="text-center py-8 text-muted-foreground">Cargando reporte...</div>
           ) : datos && datos.productos.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Producto</TableHead>
-                    <TableHead>Categoría</TableHead>
-                    <TableHead>Stock Actual</TableHead>
-                    <TableHead>Stock Mínimo</TableHead>
-                    <TableHead>Porcentaje</TableHead>
-                    <TableHead>Ubicación</TableHead>
-                    <TableHead>Criticidad</TableHead>
-                    <TableHead>Precio</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {datos.productos.map((producto) => (
-                    <TableRow key={producto.id_producto}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{producto.nombre}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {producto.marca} {producto.modelo}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>{producto.categoria || "Sin categoría"}</TableCell>
-                      <TableCell className="font-semibold text-warning">{producto.cantidad_disponible}</TableCell>
-                      <TableCell>{producto.stock_minimo}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <TrendingDown className="h-4 w-4 text-warning" />
-                          {producto.porcentaje_stock.toFixed(1)}%
-                        </div>
-                      </TableCell>
-                      <TableCell>{producto.ubicacion || "N/A"}</TableCell>
-                      <TableCell>{getCriticidadBadge(producto.criticidad)}</TableCell>
-                      <TableCell>${parseFloat(producto.precio.toString()).toFixed(2)}</TableCell>
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Producto</TableHead>
+                      <TableHead>Categoría</TableHead>
+                      <TableHead>Stock Actual</TableHead>
+                      <TableHead>Stock Mínimo</TableHead>
+                      <TableHead>Porcentaje</TableHead>
+                      <TableHead>Criticidad</TableHead>
+                      <TableHead>Precio</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {currentItems.map((producto) => (
+                      <TableRow key={producto.id_producto}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{producto.nombre}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {producto.marca} {producto.modelo}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{producto.categoria || "Sin categoría"}</TableCell>
+                        <TableCell className="font-semibold text-warning">{producto.cantidad_disponible}</TableCell>
+                        <TableCell>{producto.stock_minimo}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <TrendingDown className="h-4 w-4 text-warning" />
+                            {producto.porcentaje_stock.toFixed(1)}%
+                          </div>
+                        </TableCell>
+                        <TableCell>{getCriticidadBadge(producto.criticidad)}</TableCell>
+                        <TableCell>${parseFloat(producto.precio.toString()).toFixed(2)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <div className="text-sm text-gray-500">
+                    Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, datos.productos.length)} de {datos.productos.length} registros
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Anterior
+                    </Button>
+                    <div className="flex items-center px-2">
+                      Página {currentPage} de {totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Siguiente
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="text-center py-8 text-muted-foreground">No hay productos con stock bajo</div>
           )}

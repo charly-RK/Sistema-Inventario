@@ -10,6 +10,7 @@ router.get('/resumen', ubicacionesController.obtenerResumenUbicaciones);
 router.post('/mover-exhibicion', ubicacionesController.moverAExhibicion);
 router.post('/mover-bodega', ubicacionesController.moverABodega);
 router.get('/inventario', ubicacionesController.obtenerInventarioPorUbicacion);
-router.post('/redistribuir', ubicacionesController.redistribuirStock); // ← NUEVA RUTA
+router.get('/stock-details/:id', ubicacionesController.obtenerDetalleInventarioProducto); // Renamed to avoid cache/conflict
+router.post('/redistribuir', ubicacionesController.redistribuirStock);
 
 module.exports = router;

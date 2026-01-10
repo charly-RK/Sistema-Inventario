@@ -89,7 +89,7 @@ const useCart = () => {
 const useToast = () => {
   const toast = (options: { title: string; description: string }) => {
     // En una implementación real, aquí integrarías tu sistema de notificaciones
-    console.log('Toast:', options.title, '-', options.description);
+
     // Para demo, mostramos un alert simple
     alert(`${options.title}: ${options.description}`);
   };
@@ -113,7 +113,7 @@ const ProductCard = ({ product }: { product: Product }) => {
   };
 
   const hasDiscount = product.salePrice && product.salePrice < product.price;
-  const discountPercentage = hasDiscount 
+  const discountPercentage = hasDiscount
     ? Math.round(((product.price - product.salePrice!) / product.price) * 100)
     : 0;
 
@@ -127,35 +127,35 @@ const ProductCard = ({ product }: { product: Product }) => {
             </Badge>
           )}
           <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
-            <img 
-              src={product.image} 
+            <img
+              src={product.image}
               alt={product.name}
               className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
             />
           </div>
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
         </div>
-        
+
         <div className="space-y-2">
           <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
             {product.category}
           </Badge>
-          
+
           <h3 className="font-semibold text-lg text-gray-900 group-hover:text-blue-600 transition-colors">
             {product.name}
           </h3>
-          
+
           {product.rating && (
             <div className="flex items-center space-x-1">
               <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
               <span className="text-sm text-gray-600">{product.rating}</span>
             </div>
           )}
-          
+
           <p className="text-sm text-gray-600 line-clamp-2">
             {product.description}
           </p>
-          
+
           <div className="flex items-center space-x-2">
             {hasDiscount ? (
               <>
@@ -174,16 +174,16 @@ const ProductCard = ({ product }: { product: Product }) => {
           </div>
         </div>
       </CardContent>
-      
+
       <CardFooter className="p-4 pt-0 flex gap-2">
-        <Button 
+        <Button
           onClick={handleAddToCart}
           className="flex-1 bg-green-600 hover:bg-green-700 text-white"
         >
           <ShoppingCart className="w-4 h-4 mr-2" />
           Agregar al Carrito
         </Button>
-        
+
         <Link to={`/product`}>
           <Button variant="outline" size="icon" className="border-gray-300">
             <Eye className="w-4 h-4" />
@@ -265,13 +265,13 @@ const Inicio = () => {
               <h2 className="text-3xl font-bold mb-4 text-gray-900">Ofertas Especiales</h2>
               <p className="text-gray-600">No te pierdas estos descuentos increíbles</p>
             </div>
-            
+
             <div className="grid md:grid-cols-3 gap-6 mb-8">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
-            
+
             <div className="text-center">
               <Link to="/products">
                 <Button variant="outline" className="border-gray-300">
@@ -290,13 +290,13 @@ const Inicio = () => {
             <h2 className="text-3xl font-bold mb-4 text-gray-900">Productos Populares</h2>
             <p className="text-gray-600">Los más vendidos de la semana</p>
           </div>
-          
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {popularProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
-          
+
           <div className="text-center mt-8">
             <Link to="/products">
               <Button className="bg-blue-600 hover:bg-blue-700">

@@ -56,84 +56,84 @@ export default function Proveedores() {
     setEditData({});
   };
 
-const handleSave = async (id: number) => {
-  // VALIDACIONES EDITAR
-  if (!editData.nombre || editData.nombre.trim().length < 3) {
-    ToastService.error("El nombre es obligatorio y debe tener al menos 3 caracteres.");
-    return;
-  }
+  const handleSave = async (id: number) => {
+    // Validaciones para editar
+    if (!editData.nombre || editData.nombre.trim().length < 3) {
+      ToastService.error("El nombre es obligatorio y debe tener al menos 3 caracteres.");
+      return;
+    }
 
-  if (!editData.ruc || editData.ruc.trim().length !== 13) {
-    ToastService.error("El RUC es obligatorio y debe tener 13 dígitos.");
-    return;
-  }
+    if (!editData.ruc || editData.ruc.trim().length !== 13) {
+      ToastService.error("El RUC es obligatorio y debe tener 13 dígitos.");
+      return;
+    }
 
-  const correoRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (editData.correo && !correoRegex.test(editData.correo)) {
-    ToastService.error("El correo no tiene un formato válido.");
-    return;
-  }
+    const correoRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (editData.correo && !correoRegex.test(editData.correo)) {
+      ToastService.error("El correo no tiene un formato válido.");
+      return;
+    }
 
-  const telefonoRegex = /^[0-9]+$/;
-  if (editData.telefono && !telefonoRegex.test(editData.telefono)) {
-    ToastService.error("El teléfono solo debe contener números.");
-    return;
-  }
+    const telefonoRegex = /^[0-9]+$/;
+    if (editData.telefono && !telefonoRegex.test(editData.telefono)) {
+      ToastService.error("El teléfono solo debe contener números.");
+      return;
+    }
 
-  if (editData.direccion && editData.direccion.trim().length < 5) {
-    ToastService.error("La dirección debe tener al menos 5 caracteres.");
-    return;
-  }
+    if (editData.direccion && editData.direccion.trim().length < 5) {
+      ToastService.error("La dirección debe tener al menos 5 caracteres.");
+      return;
+    }
 
-  const existeCorreo = listaProveedores.some(
-    prov => prov.correo === editData.correo && prov.id_proveedor !== id
-  );
-  if (existeCorreo) {
-    ToastService.error("El correo ya está registrado en otro proveedor.");
-    return;
-  }
-
-  const existeRuc = listaProveedores.some(
-    prov => prov.ruc === editData.ruc && prov.id_proveedor !== id
-  );
-  if (existeRuc) {
-    ToastService.error("El RUC ya está registrado en otro proveedor.");
-    return;
-  }
-
-  const existeTelefono = listaProveedores.some(
-    prov => prov.telefono === editData.telefono && prov.id_proveedor !== id
-  );
-  if (existeTelefono) {
-    ToastService.error("El teléfono ya está registrado en otro proveedor.");
-    return;
-  }
-
-
-  try {
-    const payload = {
-      nombre: editData.nombre || "",
-      ruc: editData.ruc || "",
-      telefono: editData.telefono || "",
-      correo: editData.correo || "",
-      direccion: editData.direccion || "",
-      estado: editData.estado || "activo",
-      tipo_proveedor: editData.tipo_proveedor || "nacional",
-    };
-
-    const res = await actualizarProveedor(id, payload);
-    const updated = res.proveedor || res;
-
-    setListaProveedores(prev =>
-      prev.map(p => (p.id_proveedor === id ? updated : p))
+    const existeCorreo = listaProveedores.some(
+      prov => prov.correo === editData.correo && prov.id_proveedor !== id
     );
+    if (existeCorreo) {
+      ToastService.error("El correo ya está registrado en otro proveedor.");
+      return;
+    }
 
-    handleCancel();
-    ToastService.success("Proveedor actualizado correctamente");
-  } catch (error) {
-    ToastService.error("Error al guardar proveedor");
-  }
-};
+    const existeRuc = listaProveedores.some(
+      prov => prov.ruc === editData.ruc && prov.id_proveedor !== id
+    );
+    if (existeRuc) {
+      ToastService.error("El RUC ya está registrado en otro proveedor.");
+      return;
+    }
+
+    const existeTelefono = listaProveedores.some(
+      prov => prov.telefono === editData.telefono && prov.id_proveedor !== id
+    );
+    if (existeTelefono) {
+      ToastService.error("El teléfono ya está registrado en otro proveedor.");
+      return;
+    }
+
+
+    try {
+      const payload = {
+        nombre: editData.nombre || "",
+        ruc: editData.ruc || "",
+        telefono: editData.telefono || "",
+        correo: editData.correo || "",
+        direccion: editData.direccion || "",
+        estado: editData.estado || "activo",
+        tipo_proveedor: editData.tipo_proveedor || "nacional",
+      };
+
+      const res = await actualizarProveedor(id, payload);
+      const updated = res.proveedor || res;
+
+      setListaProveedores(prev =>
+        prev.map(p => (p.id_proveedor === id ? updated : p))
+      );
+
+      handleCancel();
+      ToastService.success("Proveedor actualizado correctamente");
+    } catch (error) {
+      ToastService.error("Error al guardar proveedor");
+    }
+  };
 
 
   const handleDeleteClick = (proveedor: Proveedor) => {
@@ -146,7 +146,7 @@ const handleSave = async (id: number) => {
 
     try {
       await eliminarProveedor(proveedorAEliminar.id_proveedor);
-      setListaProveedores(prev => 
+      setListaProveedores(prev =>
         prev.filter(p => p.id_proveedor !== proveedorAEliminar.id_proveedor)
       );
       ToastService.success("Proveedor eliminado correctamente");

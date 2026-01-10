@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Plus, Package, Eye, Edit, Trash2, Search, FolderOpen, AlertTriangle, Warehouse, Store } from "lucide-react"
+import { Plus, Package, Eye, Edit, Trash2, Search, FolderOpen, AlertTriangle, Warehouse, Store, ArrowRightLeft } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input"
 
 import FormProductos from "../../components/productos/form-product"
 import FormCategorias from "../../components/productos/form-categorias"
+import FormBodegas from "../../components/productos/form-bodegas"
+import TransferStock from "../../components/productos/transfer-stock"
 import { obtenerProductos, eliminarProducto, type Producto } from "@/services/productos"
-import { obtenerCategorias, type Categoria } from "@/services/categorias" 
+import { obtenerCategorias, type Categoria } from "@/services/categorias"
 import VerProducto from "../../components/productos/ver-producto"
 import { getUsuarioActual, type Usuario as UsuarioAuth } from "@/services/auth";
 import { obtenerResumenUbicaciones, moverAExhibicion, moverABodega } from "@/services/ubicaciones"
@@ -38,7 +40,8 @@ export default function Productos() {
   const [selectedUbicacion, setSelectedUbicacion] = useState<string>("todos")
   const [open, setOpen] = useState(false)
   const [openVer, setOpenVer] = useState(false)
-  const [openCategorias, setOpenCategorias] = useState(false) 
+  const [openCategorias, setOpenCategorias] = useState(false)
+  const [openBodegas, setOpenBodegas] = useState(false)
   const [openConfirmacion, setOpenConfirmacion] = useState(false)
   const [listaProductos, setListaProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -47,8 +50,14 @@ export default function Productos() {
   const [productoAEliminar, setProductoAEliminar] = useState<Producto | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const [moviendoProducto, setMoviendoProducto] = useState<number | null>(null)
-  const [productoSeleccionado, setProductoSeleccionado] = useState<Producto | null>(null) 
-  const [productoEditar, setProductoEditar] = useState<Producto | null>(null) 
+  const [productoSeleccionado, setProductoSeleccionado] = useState<Producto | null>(null)
+  const [productoEditar, setProductoEditar] = useState<Producto | null>(null)
+  const [productoTransferir, setProductoTransferir] = useState<Producto | null>(null)
+  const [openTransfer, setOpenTransfer] = useState(false)
+
+  // Estado de paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
 
   useEffect(() => {
     try {
@@ -116,7 +125,7 @@ export default function Productos() {
           en_bodega: Number(item.en_bodega) || 0,
           total: Number(item.total) || 0
         }));
-        
+
         setResumenUbicaciones(resumenProcesado);
       }
     } catch (error) {
@@ -151,37 +160,20 @@ export default function Productos() {
     }
   };
 
-  const handleMoverAExhibicion = async (id_producto: number) => {
-    try {
-      setMoviendoProducto(id_producto);
-      const response = await moverAExhibicion(id_producto, 1);
-      if (response.success) {
-        await recargarProductos();
-      }
-    } catch (error) {
-      console.error("Error moviendo producto a exhibición:", error);
-    } finally {
-      setMoviendoProducto(null);
-    }
+  const handleOpenTransfer = (producto: Producto) => {
+    setProductoTransferir(producto)
+    setOpenTransfer(true)
   }
 
-  const handleMoverABodega = async (id_producto: number) => {
-    try {
-      setMoviendoProducto(id_producto);
-      const response = await moverABodega(id_producto, 1);
-      if (response.success) {
-        await recargarProductos();
-      }
-    } catch (error) {
-      console.error("Error moviendo producto a bodega:", error);
-    } finally {
-      setMoviendoProducto(null);
-    }
+  const handleTransferComplete = async () => {
+    await recargarProductos()
+    setOpenTransfer(false)
+    setProductoTransferir(null)
   }
 
   const getUbicacionInfo = (producto: Producto) => {
     const resumen = resumenUbicaciones.find(r => r.id_producto === producto.id_producto);
-    
+
     if (resumen) {
       return {
         enExhibicion: resumen.en_exhibicion || 0,
@@ -193,7 +185,7 @@ export default function Productos() {
     const total = producto.cantidad_disponible || 0;
     const enExhibicion = Math.floor(total * 0.3);
     const enBodega = total - enExhibicion;
-    
+
     return {
       enExhibicion,
       enBodega,
@@ -203,7 +195,7 @@ export default function Productos() {
 
   const getUbicacionBadge = (producto: Producto) => {
     const ubicacion = getUbicacionInfo(producto);
-    
+
     if (ubicacion.enExhibicion > 0 && ubicacion.enBodega > 0) {
       return (
         <div className="flex flex-col gap-1">
@@ -247,7 +239,7 @@ export default function Productos() {
         bodega: resumenUbicaciones.reduce((sum, item) => sum + (item.en_bodega || 0), 0),
       }
     }
-    
+
     return {
       exhibicion: listaProductos.reduce((sum, producto) => {
         const ubicacion = getUbicacionInfo(producto);
@@ -273,7 +265,7 @@ export default function Productos() {
 
     const ubicacion = getUbicacionInfo(producto)
     let matchesUbicacion = true
-    
+
     if (selectedUbicacion === "exhibicion") {
       matchesUbicacion = ubicacion.enExhibicion > 0
     } else if (selectedUbicacion === "bodega") {
@@ -287,13 +279,13 @@ export default function Productos() {
     const cantidad = producto.cantidad_disponible
     const stockMinimo = producto.stock_minimo || 10
 
-    if (cantidad === 0) 
+    if (cantidad === 0)
       return { label: "Agotado", variant: "destructive" as const }
 
-    if (cantidad <= stockMinimo) 
+    if (cantidad <= stockMinimo)
       return { label: "Bajo Stock", variant: "destructive" as const }
 
-    if (cantidad <= stockMinimo * 2) 
+    if (cantidad <= stockMinimo * 2)
       return { label: "Stock Medio", variant: "custom-orange" as const }
 
     return { label: "Stock Alto", variant: "default" as const }
@@ -337,6 +329,23 @@ export default function Productos() {
     setEliminando(false);
   }
 
+  // Resetear a la primera página cuando cambian los filtros de búsqueda
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedCategory, selectedUbicacion]);
+
+  // Lógica de paginación
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
   const totales = calcularTotalesResumen();
   const totalStock = listaProductos.reduce((sum, producto) => sum + (producto.cantidad_disponible || 0), 0);
 
@@ -374,9 +383,32 @@ export default function Productos() {
             </DialogContent>
           </Dialog>
 
+          <Dialog open={openBodegas} onOpenChange={setOpenBodegas}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="border-indigo-600 text-indigo-600">
+                <Warehouse className="w-4 h-4 mr-2" />
+                Gestionar Bodegas
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">
+                  Gestión de Bodegas
+                </DialogTitle>
+              </DialogHeader>
+
+              <FormBodegas
+                onClose={() => setOpenBodegas(false)}
+                onBodegaCreada={() => {
+                  recargarBodegas();
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={open} onOpenChange={(val) => {
             setOpen(val)
-            if (!val) setProductoEditar(null) 
+            if (!val) setProductoEditar(null)
           }}>
             <DialogTrigger asChild>
               <Button className="bg-gradient-primary shadow-elevated">
@@ -514,11 +546,11 @@ export default function Productos() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProducts.map((producto) => {
+                {currentItems.map((producto) => {
                   const stockStatus = getStockStatus(producto)
                   const categoriaPrincipal = producto.categorias?.[0]?.nombre || "Sin categoría"
                   const ubicacionInfo = getUbicacionInfo(producto)
-                  
+
                   return (
                     <TableRow key={producto.id_producto} className="hover:bg-muted/50">
                       <TableCell>
@@ -540,34 +572,17 @@ export default function Productos() {
                         <div className="space-y-1">
                           {getUbicacionBadge(producto)}
                           <div className="flex gap-1 mt-1">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-6 text-xs"
-                              onClick={() => handleMoverAExhibicion(producto.id_producto)}
-                              disabled={moviendoProducto === producto.id_producto || ubicacionInfo.enBodega === 0}
-                            >
-                              {moviendoProducto === producto.id_producto ? (
-                                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-current mr-1"></div>
-                              ) : (
-                                <Store className="w-3 h-3 mr-1" />
-                              )}
-                              Exhibición
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-6 text-xs"
-                              onClick={() => handleMoverABodega(producto.id_producto)}
-                              disabled={moviendoProducto === producto.id_producto || ubicacionInfo.enExhibicion === 0}
-                            >
-                              {moviendoProducto === producto.id_producto ? (
-                                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-current mr-1"></div>
-                              ) : (
-                                <Warehouse className="w-3 h-3 mr-1" />
-                              )}
-                              Bodega
-                            </Button>
+                            <div className="flex gap-1 mt-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs w-full bg-slate-50 hover:bg-slate-200 border-slate-200 text-slate-700 hover:text-slate-900 font-medium"
+                                onClick={() => handleOpenTransfer(producto)}
+                              >
+                                <ArrowRightLeft className="w-3 h-3 mr-1.5" />
+                                Transferir
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -619,6 +634,36 @@ export default function Productos() {
               </TableBody>
             </Table>
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <div className="text-sm text-gray-500">
+                Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, filteredProducts.length)} de {filteredProducts.length} productos
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Anterior
+                </Button>
+                <div className="flex items-center px-2">
+                  Página {currentPage} de {totalPages}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -684,6 +729,15 @@ export default function Productos() {
         onOpenChange={setOpenVer}
         producto={productoSeleccionado}
       />
+
+      {openTransfer && (
+        <TransferStock
+          open={openTransfer}
+          onClose={() => setOpenTransfer(false)}
+          producto={productoTransferir}
+          onTransferComplete={handleTransferComplete}
+        />
+      )}
     </div>
   )
 }

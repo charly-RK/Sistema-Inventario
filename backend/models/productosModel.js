@@ -1,4 +1,4 @@
-// models/productosModel.js
+// Modelo de productos
 const pool = require('../config/db');
 const NotificacionesController = require('../controllers/notificacionesController');
 
@@ -316,9 +316,9 @@ const getLowStockProducts = async (umbral = null) => {
     WHERE p.cantidad_disponible <= p.stock_minimo
     ORDER BY p.cantidad_disponible ASC
   `;
-  
+
   const values = [];
-  
+
   if (umbral !== null) {
     query = `
       SELECT p.*, c.nombre as categoria_nombre

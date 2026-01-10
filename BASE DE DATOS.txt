@@ -516,13 +516,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Ejecuta esto en tu base de datos PostgreSQL
-INSERT INTO roles (nombre, descripcion, permisos) VALUES 
-('administrador', 'Administrador del sistema con todos los permisos', '{"usuarios": ["crear", "leer", "actualizar", "eliminar"], "productos": ["crear", "leer", "actualizar", "eliminar"], "ventas": ["crear", "leer", "actualizar", "eliminar"], "reportes": ["leer"]}'),
-('empleado', 'Empleado con permisos limitados', '{"productos": ["leer", "actualizar"], "ventas": ["crear", "leer"]}'),
-('cliente', 'Cliente del sistema', '{"productos": ["leer"], "carrito": ["crear", "leer", "actualizar", "eliminar"]}')
-ON CONFLICT (nombre) DO NOTHING;
-
 
 
 
@@ -598,6 +591,50 @@ BEGIN
     RETURN TRUE;
 END;
 $$ LANGUAGE plpgsql;
+
+
+---Función para verificar stock bajo
+
+CREATE OR REPLACE FUNCTION verificar_stock_bajo()
+RETURNS TRIGGER AS $$
+DECLARE
+    admin_id INTEGER;
+BEGIN
+    -- Si el stock actual es menor o igual al mínimo, y antes era mayor (para evitar spam en cada update si ya estaba bajo)
+    IF NEW.cantidad_disponible <= NEW.stock_minimo AND (OLD.cantidad_disponible > NEW.stock_minimo OR OLD.cantidad_disponible IS NULL) THEN
+        
+        -- Buscar IDs de administradores (asumiendo id_rol=1 es admin, ajustar según tu DB)
+        FOR admin_id IN SELECT id_usuario FROM usuarios WHERE id_rol = 1 LOOP
+            INSERT INTO notificaciones (id_usuario, mensaje, tipo, fecha)
+            VALUES (
+                admin_id,
+                'ALERTA: El producto "' || NEW.nombre || '" tiene stock bajo (' || NEW.cantidad_disponible || ' unidades).',
+                'warning',
+                NOW()
+            );
+        END LOOP;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 3. Trigger que se ejecuta al actualizar productos
+DROP TRIGGER IF EXISTS trigger_notificacion_stock ON productos;
+
+CREATE TRIGGER trigger_notificacion_stock
+AFTER UPDATE OF cantidad_disponible ON productos
+FOR EACH ROW
+EXECUTE FUNCTION verificar_stock_bajo();
+
+
+-- Ejecuta esto en tu base de datos PostgreSQL
+INSERT INTO roles (nombre, descripcion, permisos) VALUES 
+('administrador', 'Administrador del sistema con todos los permisos', '{"usuarios": ["crear", "leer", "actualizar", "eliminar"], "productos": ["crear", "leer", "actualizar", "eliminar"], "ventas": ["crear", "leer", "actualizar", "eliminar"], "reportes": ["leer"]}'),
+('empleado', 'Empleado con permisos limitados', '{"productos": ["leer", "actualizar"], "ventas": ["crear", "leer"]}'),
+('cliente', 'Cliente del sistema', '{"productos": ["leer"], "carrito": ["crear", "leer", "actualizar", "eliminar"]}')
+ON CONFLICT (nombre) DO NOTHING;
+
+
 
 
 -- Insertar bodegas por defecto

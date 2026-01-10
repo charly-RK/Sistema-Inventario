@@ -1,3 +1,5 @@
+import { secureStorage } from '../utils/storage';
+
 const API_URL = "http://localhost:5000/api/ubicaciones";
 
 export interface ResumenUbicacion {
@@ -34,7 +36,7 @@ export const obtenerResumenUbicaciones = async (): Promise<ApiResponse<ResumenUb
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
       }
     });
 
@@ -43,10 +45,10 @@ export const obtenerResumenUbicaciones = async (): Promise<ApiResponse<ResumenUb
     }
 
     const data = await response.json();
-    
+
     // Debug: ver qué está llegando del servidor
-    console.log('=== DATOS CRUDOS DEL SERVIDOR ===', data);
-    
+
+
     return data;
   } catch (error) {
     console.error('Error obteniendo resumen de ubicaciones:', error);
@@ -57,17 +59,22 @@ export const obtenerResumenUbicaciones = async (): Promise<ApiResponse<ResumenUb
   }
 };
 
-export const moverAExhibicion = async (id_producto: number, cantidad: number = 1): Promise<ApiResponse<MovimientoResponse>> => {
+export const moverAExhibicion = async (
+  id_producto: number,
+  cantidad: number = 1,
+  id_bodega_origen?: number
+): Promise<ApiResponse<MovimientoResponse>> => {
   try {
     const response = await fetch(`${API_URL}/mover-exhibicion`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
       },
       body: JSON.stringify({
         id_producto,
-        cantidad
+        cantidad,
+        id_bodega_origen
       })
     });
 
@@ -87,17 +94,22 @@ export const moverAExhibicion = async (id_producto: number, cantidad: number = 1
   }
 };
 
-export const moverABodega = async (id_producto: number, cantidad: number = 1): Promise<ApiResponse<MovimientoResponse>> => {
+export const moverABodega = async (
+  id_producto: number,
+  cantidad: number = 1,
+  id_bodega_origen?: number
+): Promise<ApiResponse<MovimientoResponse>> => {
   try {
     const response = await fetch(`${API_URL}/mover-bodega`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
       },
       body: JSON.stringify({
         id_producto,
-        cantidad
+        cantidad,
+        id_bodega_origen
       })
     });
 
@@ -123,7 +135,7 @@ export const obtenerInventarioUbicacion = async (): Promise<ApiResponse<any[]>> 
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
       }
     });
 
@@ -154,7 +166,7 @@ export const redistribuirStock = async (
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
       },
       body: JSON.stringify({
         id_producto,
@@ -169,13 +181,38 @@ export const redistribuirStock = async (
     }
 
     const data = await response.json();
-    console.log('=== REDISTRIBUCIÓN EXITOSA ===', data);
+
     return data;
   } catch (error) {
     console.error('Error redistribuyendo stock:', error);
     return {
       success: false,
       message: error instanceof Error ? error.message : 'Error al redistribuir el stock'
+    };
+  }
+};
+
+export const obtenerDetalleProducto = async (id_producto: number): Promise<ApiResponse<any[]>> => {
+  try {
+    const response = await fetch(`${API_URL}/stock-details/${id_producto}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${secureStorage.getItem('token')}`
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error ${response.status}: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo detalle de producto:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Error al obtener detalle'
     };
   }
 };

@@ -19,7 +19,7 @@ router.get('/calcular-descuento', ventasController.calcularDescuento);
 // Rutas por cliente
 router.get('/cliente/:id_cliente', ventasController.ventasPorCliente);
 
-// RUTAS GENÉRICAS DESPUÉS (/:id debe ser la última)
+// RUTAS 
 router.get('/', ventasController.listarVentas);
 router.get('/:id', ventasController.detalleVenta);
 router.put('/:id/anular', ventasController.anularVenta);

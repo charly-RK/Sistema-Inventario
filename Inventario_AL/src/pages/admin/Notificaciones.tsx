@@ -30,6 +30,10 @@ export default function Notificaciones() {
     const navigate = useNavigate();
     const usuario = getUsuarioActual();
 
+    // Paginación
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
+
     useEffect(() => {
         if (usuario?.id_usuario) {
             cargarNotificaciones();
@@ -83,8 +87,9 @@ export default function Notificaciones() {
         }
 
         // Intentar extraer el nombre del producto del mensaje
-        // Formato esperado: 'Producto "Nombre" tiene stock bajo...'
-        const match = notificacion.mensaje.match(/Producto "([^"]+)"/);
+        // Intentar extraer el nombre del producto del mensaje
+        // Buscamos texto entre comillas que es lo más fiable
+        const match = notificacion.mensaje.match(/["']([^"']+)["']/);
         if (match && match[1]) {
             const nombreProducto = match[1];
             try {
@@ -112,6 +117,12 @@ export default function Notificaciones() {
         if (filtro === "no-leidas") return !n.leida;
         return true;
     });
+
+    const totalPages = Math.ceil(notificacionesFiltradas.length / itemsPerPage);
+    const paginatedNotificaciones = notificacionesFiltradas.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     const getTipoColor = (tipo: string) => {
         switch (tipo) {
@@ -178,7 +189,7 @@ export default function Notificaciones() {
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {notificacionesFiltradas.map((notif) => (
+                            {paginatedNotificaciones.map((notif) => (
                                 <div
                                     key={notif.id_notificacion}
                                     className={`flex items-start gap-4 p-4 rounded-lg border transition-colors ${!notif.leida ? "bg-accent/50 border-accent" : "bg-card border-border"
@@ -223,6 +234,33 @@ export default function Notificaciones() {
                                     </div>
                                 </div>
                             ))}
+
+                            {/* Paginación */}
+                            {totalPages > 1 && (
+                                <div className="flex items-center justify-between pt-4 border-t">
+                                    <div className="text-sm text-muted-foreground">
+                                        Página {currentPage} de {totalPages}
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            disabled={currentPage === 1}
+                                        >
+                                            Anterior
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                            disabled={currentPage === totalPages}
+                                        >
+                                            Siguiente
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </CardContent>

@@ -23,10 +23,10 @@ export default function RegisterForm() {
   const checkPasswordStrength = (pwd: string) => {
     let strength = 0;
 
-    if (pwd.length >= 8) strength += 1; 
-    if (/[A-Z]/.test(pwd)) strength += 1; 
-    if (/[0-9]/.test(pwd)) strength += 1; 
-    if (/[^A-Za-z0-9]/.test(pwd)) strength += 1; 
+    if (pwd.length >= 8) strength += 1;
+    if (/[A-Z]/.test(pwd)) strength += 1;
+    if (/[0-9]/.test(pwd)) strength += 1;
+    if (/[^A-Za-z0-9]/.test(pwd)) strength += 1;
 
     if (strength === 0) {
       return { level: "", color: "" };
@@ -56,12 +56,12 @@ export default function RegisterForm() {
       return;
     }
 
-    const data = await registroUsuario({ 
-      nombre: name, 
-      correo: email, 
-      contraseña: password 
+    const data = await registroUsuario({
+      nombre: name,
+      correo: email,
+      contraseña: password
     });
-    console.log("Registro response:", data);
+
 
     if (data.success) {
       setMensaje("Registro exitoso. Ahora puedes iniciar sesión.");
@@ -142,21 +142,20 @@ export default function RegisterForm() {
                     passwordStrength.level === "Débil"
                       ? "33%"
                       : passwordStrength.level === "Media"
-                      ? "66%"
-                      : passwordStrength.level === "Fuerte"
-                      ? "100%"
-                      : "0%",
+                        ? "66%"
+                        : passwordStrength.level === "Fuerte"
+                          ? "100%"
+                          : "0%",
                 }}
               ></div>
             </div>
             <p
-              className={`text-sm mt-1 font-medium ${
-                passwordStrength.level === "Débil"
+              className={`text-sm mt-1 font-medium ${passwordStrength.level === "Débil"
                   ? "text-red-500"
                   : passwordStrength.level === "Media"
-                  ? "text-yellow-500"
-                  : "text-green-500"
-              }`}
+                    ? "text-yellow-500"
+                    : "text-green-500"
+                }`}
             >
               Fortaleza: {passwordStrength.level}
             </p>
@@ -191,9 +190,8 @@ export default function RegisterForm() {
       {/* MENSAJE */}
       {mensaje && (
         <p
-          className={`text-center font-medium ${
-            isSuccess ? "text-green-500" : "text-red-500"
-          }`}
+          className={`text-center font-medium ${isSuccess ? "text-green-500" : "text-red-500"
+            }`}
         >
           {mensaje}
         </p>

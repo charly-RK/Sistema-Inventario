@@ -10,7 +10,7 @@ export const registerUser = async (data: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  return res.json(); // aquí ya obtienes { message, token, usuario }
+  return res.json();
 };
 
 export const loginUser = async (data: { correo: string; contraseña: string }) => {
@@ -19,5 +19,5 @@ export const loginUser = async (data: { correo: string; contraseña: string }) =
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  return res.json(); // aquí ya obtienes { message, token, usuario }
+  return res.json(); 
 };

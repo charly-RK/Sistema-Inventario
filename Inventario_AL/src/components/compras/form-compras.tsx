@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { ShoppingCart, Plus, Trash2, Package, DollarSign, Warehouse, AlertCircle, Barcode } from "lucide-react"
 import ToastService from "@/services/toast"
-import { 
-  type Compra, 
+import {
+  type Compra,
   type DetalleCompra,
   obtenerBodegas,
   obtenerPrecioCompraProveedor,
@@ -86,20 +86,16 @@ export default function FormCompras({
   const [productoSeleccionado, setProductoSeleccionado] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [precioUnitario, setPrecioUnitario] = useState("");
-  const [codigoProveedor, setCodigoProveedor] = useState(""); 
+  const [codigoProveedor, setCodigoProveedor] = useState("");
 
   // Filtrar proveedores activos
   const proveedoresActivos = proveedores.filter(proveedor => proveedor.estado === true);
 
   useEffect(() => {
     cargarBodegas();
-    
+
     // Debug: Ver datos recibidos
-    console.log("[FORM] Proveedores recibidos:", proveedores);
-    console.log("[FORM] Proveedores activos:", proveedoresActivos);
-    console.log("[FORM] Cantidad de proveedores activos:", proveedoresActivos.length);
-    console.log("[FORM] Productos recibidos:", productos);
-    console.log("[FORM] Cantidad de productos:", productos?.length || 0);
+
   }, []);
 
   const cargarBodegas = async () => {
@@ -120,11 +116,11 @@ export default function FormCompras({
   const cargarDatosSugeridos = async (idProducto: number, idProveedor: number) => {
     try {
       const { precio, codigo_proveedor } = await sugerirPrecioCompra(idProducto, idProveedor);
-      
+
       if (precio !== null) {
         setPrecioUnitario(precio.toString());
       }
-      
+
       if (codigo_proveedor) {
         setCodigoProveedor(codigo_proveedor);
       } else {
@@ -182,7 +178,7 @@ export default function FormCompras({
     };
 
     setDetalles(prev => [...prev, nuevoDetalle]);
-    
+
     // Limpiar campos
     setProductoSeleccionado("");
     setCantidad("");
@@ -212,9 +208,9 @@ export default function FormCompras({
 
     setDetalles(prev => prev.map((detalle, i) => {
       if (i === index) {
-        const nuevoDetalle = { 
-          ...detalle, 
-          [campo]: campo === 'cantidad' ? Math.floor(valorNum) : valorNum 
+        const nuevoDetalle = {
+          ...detalle,
+          [campo]: campo === 'cantidad' ? Math.floor(valorNum) : valorNum
         };
         nuevoDetalle.subtotal = nuevoDetalle.cantidad * nuevoDetalle.precio_unitario;
         return nuevoDetalle;
@@ -243,13 +239,13 @@ export default function FormCompras({
     }
 
     // Validar que todos los detalles tengan valores válidos
-    const detallesInvalidos = detalles.some(d => 
-      d.cantidad <= 0 || 
-      d.precio_unitario < 0 || 
-      isNaN(d.cantidad) || 
+    const detallesInvalidos = detalles.some(d =>
+      d.cantidad <= 0 ||
+      d.precio_unitario < 0 ||
+      isNaN(d.cantidad) ||
       isNaN(d.precio_unitario)
     );
-    
+
     if (detallesInvalidos) {
       nuevosErrores.detalles = "Todos los productos deben tener cantidad mayor a 0 y precio válido";
     }
@@ -273,7 +269,7 @@ export default function FormCompras({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validarFormulario()) {
       ToastService.warning("Por favor completa todos los campos requeridos correctamente");
       return;
@@ -290,35 +286,35 @@ export default function FormCompras({
           id_producto: d.id_producto,
           cantidad: d.cantidad,
           precio_unitario: d.precio_unitario,
-          codigo_proveedor: d.codigo_proveedor || undefined 
+          codigo_proveedor: d.codigo_proveedor || undefined
         })),
         id_bodega_destino: parseInt(compra.id_bodega_destino)
       };
 
-      console.log("Enviando datos de compra:", compraData);
-      
+
+
       // Ejecutar onRegistrar y esperar si es una promesa
       const resultado = onRegistrar(compraData);
       if (resultado instanceof Promise) {
         await resultado;
       }
-      
+
       // Mostrar éxito y limpiar formulario
       ToastService.success("Compra registrada correctamente");
       limpiarFormulario();
-      
+
       // Cerrar el formulario después de un breve delay
       setTimeout(() => {
         onCerrar();
       }, 1500);
-      
+
     } catch (error: any) {
       console.error("Error al procesar compra:", error);
-      
+
       // Mostrar mensaje de error específico si está disponible
       const mensajeError = error?.message || "Error al registrar la compra";
       ToastService.error(mensajeError);
-      
+
       setErrores({ general: mensajeError });
     } finally {
       setLoading(false);
@@ -354,8 +350,8 @@ export default function FormCompras({
                 </Alert>
               ) : (
                 <>
-                  <Select 
-                    value={compra.id_proveedor} 
+                  <Select
+                    value={compra.id_proveedor}
                     onValueChange={(value) => {
                       setCompra(prev => ({ ...prev, id_proveedor: value }));
                       setErrores(prev => ({ ...prev, proveedor: undefined }));
@@ -368,17 +364,21 @@ export default function FormCompras({
                     </SelectTrigger>
                     <SelectContent>
                       {proveedoresActivos.map((proveedor) => (
-                        <SelectItem key={proveedor.id_proveedor} value={proveedor.id_proveedor.toString()}>
+                        <SelectItem
+                          key={proveedor.id_proveedor}
+                          value={proveedor.id_proveedor.toString()}
+                          className="group"
+                        >
                           <div>
-                            <div className="font-medium">{proveedor.nombre}</div>
-                            <div className="text-xs text-gray-500">RUC: {proveedor.ruc}</div>
+                            <div className="font-medium group-focus:text-white">{proveedor.nombre}</div>
+                            <div className="text-xs text-gray-500 group-focus:text-white/90">RUC: {proveedor.ruc}</div>
                           </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {errores.proveedor && <p className="text-red-500 text-xs mt-1">{errores.proveedor}</p>}
-                  
+
                   {/* Información sobre proveedores inactivos */}
                   {proveedores.length > 0 && proveedoresActivos.length === 0 && (
                     <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-md">
@@ -387,7 +387,7 @@ export default function FormCompras({
                       </p>
                     </div>
                   )}
-                  
+
                   {proveedoresActivos.length > 0 && proveedores.length > proveedoresActivos.length && (
                     <div className="mt-2 text-xs text-gray-500">
                       Mostrando {proveedoresActivos.length} de {proveedores.length} proveedores (los inactivos están ocultos)
@@ -399,8 +399,8 @@ export default function FormCompras({
 
             <div>
               <Label htmlFor="bodega">Bodega de Destino *</Label>
-              <Select 
-                value={compra.id_bodega_destino} 
+              <Select
+                value={compra.id_bodega_destino}
                 onValueChange={(value) => {
                   setCompra(prev => ({ ...prev, id_bodega_destino: value }));
                   setErrores(prev => ({ ...prev, bodega: undefined }));
@@ -411,11 +411,15 @@ export default function FormCompras({
                 </SelectTrigger>
                 <SelectContent>
                   {bodegasAlmacenamiento.map((bodega) => (
-                    <SelectItem key={bodega.id_bodega} value={bodega.id_bodega.toString()}>
+                    <SelectItem
+                      key={bodega.id_bodega}
+                      value={bodega.id_bodega.toString()}
+                      className="group"
+                    >
                       <div className="flex items-center gap-2">
-                        <Warehouse className="w-4 h-4" />
-                        <span>{bodega.nombre}</span>
-                        {bodega.descripcion && <span className="text-xs text-gray-500">- {bodega.descripcion}</span>}
+                        <Warehouse className="w-4 h-4 group-focus:text-white" />
+                        <span className="group-focus:text-white">{bodega.nombre}</span>
+                        {bodega.descripcion && <span className="text-xs text-gray-500 group-focus:text-white/90">- {bodega.descripcion}</span>}
                       </div>
                     </SelectItem>
                   ))}
@@ -473,11 +477,11 @@ export default function FormCompras({
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                 <div>
                   <Label htmlFor="producto_select">Producto</Label>
-                  <Select 
-                    value={productoSeleccionado} 
+                  <Select
+                    value={productoSeleccionado}
                     onValueChange={(value) => {
                       setProductoSeleccionado(value);
-                      
+
                       if (compra.id_proveedor && value) {
                         cargarDatosSugeridos(parseInt(value), parseInt(compra.id_proveedor));
                       }
@@ -486,18 +490,22 @@ export default function FormCompras({
                   >
                     <SelectTrigger id="producto_select">
                       <SelectValue placeholder={
-                        compra.id_proveedor 
-                          ? "Seleccionar producto" 
+                        compra.id_proveedor
+                          ? "Seleccionar producto"
                           : "Primero selecciona un proveedor"
                       } />
                     </SelectTrigger>
                     <SelectContent>
                       {productos.map((producto) => (
-                        <SelectItem key={producto.id_producto} value={producto.id_producto.toString()}>
+                        <SelectItem
+                          key={producto.id_producto}
+                          value={producto.id_producto.toString()}
+                          className="group"
+                        >
                           <div>
-                            <div className="font-medium">{producto.nombre}</div>
-                            <div className="text-xs text-gray-500">{producto.marca} - {producto.modelo}</div>
-                            <div className="text-xs text-blue-600">Stock actual: {producto.cantidad_disponible}</div>
+                            <div className="font-medium group-focus:text-white">{producto.nombre}</div>
+                            <div className="text-xs text-gray-500 group-focus:text-white/90">{producto.marca} - {producto.modelo}</div>
+                            <div className="text-xs text-blue-600 group-focus:text-white/90">Stock actual: {producto.cantidad_disponible}</div>
                           </div>
                         </SelectItem>
                       ))}
@@ -551,8 +559,8 @@ export default function FormCompras({
                   />
                 </div>
 
-                <Button 
-                  type="button" 
+                <Button
+                  type="button"
                   onClick={agregarProducto}
                   className="bg-green-600 hover:bg-green-700"
                   disabled={!productoSeleccionado || !cantidad || !precioUnitario}
@@ -619,7 +627,7 @@ export default function FormCompras({
                         type="number"
                         min="0"
                         step="0.01"
-                        value={String(detalle.precio_unitario)} 
+                        value={String(detalle.precio_unitario)}
                         onChange={(e) => actualizarDetalle(index, 'precio_unitario', e.target.value)}
                         className="w-24"
                       />
@@ -675,22 +683,22 @@ export default function FormCompras({
 
       {/* Botones de acción */}
       <div className="flex gap-3 pt-4 border-t">
-        <Button 
-          type="button" 
-          variant="outline" 
-          className="flex-1" 
+        <Button
+          type="button"
+          variant="outline"
+          className="flex-1"
           onClick={onCerrar}
           disabled={loading}
         >
           Cancelar
         </Button>
-        <Button 
-          type="submit" 
-          className="flex-1 bg-blue-600 hover:bg-blue-700" 
+        <Button
+          type="submit"
+          className="flex-1 bg-blue-600 hover:bg-blue-700"
           disabled={
-            loading || 
-            detalles.length === 0 || 
-            proveedoresActivos.length === 0 || 
+            loading ||
+            detalles.length === 0 ||
+            proveedoresActivos.length === 0 ||
             productos.length === 0
           }
         >

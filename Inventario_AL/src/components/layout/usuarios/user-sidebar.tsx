@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { 
-  Package, 
+import {
+  Package,
   ShoppingCart,
   Search,
   Menu,
@@ -34,14 +34,14 @@ export function UserNavbar() {
   const { totalItems } = useCarrito()
 
   const isActive = (path: string) => currentPath === path
-  const getNavCls = (path: string) => 
-    isActive(path) 
+  const getNavCls = (path: string) =>
+    isActive(path)
       ? "text-primary font-semibold border-b-2 border-primary"
       : "text-foreground hover:text-primary transition-colors"
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Buscando:", searchQuery)
+
   }
 
   return (
@@ -153,11 +153,10 @@ export function UserNavbar() {
                     key={item.title}
                     to={item.url}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className={`py-3 px-4 rounded-lg ${getNavCls(item.url)} ${
-                      isActive(item.url) 
-                        ? "bg-primary/10 text-primary" 
+                    className={`py-3 px-4 rounded-lg ${getNavCls(item.url)} ${isActive(item.url)
+                        ? "bg-primary/10 text-primary"
                         : "hover:bg-gray-100"
-                    }`}
+                      }`}
                   >
                     {item.title}
                   </NavLink>

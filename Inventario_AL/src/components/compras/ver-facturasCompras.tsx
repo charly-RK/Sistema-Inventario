@@ -423,8 +423,8 @@ const VerDetalles: React.FC<VerDetallesProps> = ({ factura, open, onClose }) => 
     // 5. Pie de Página (Totales)
     const finalY = (doc as any).lastAutoTable.finalY + 5;
     const total = Number(factura.total);
-    // Asumimos IVA incluido o cálculo simple si no tenemos desglose exacto en compra
-    const subtotal = total / 1.12;
+    // Asumimos IVA incluido o cálculo simple si no tenemos desglose exacto en compra (IVA 15%)
+    const subtotal = total / 1.15;
     const iva = total - subtotal;
 
     // Información Adicional (Izquierda)
@@ -460,14 +460,14 @@ const VerDetalles: React.FC<VerDetallesProps> = ({ factura, open, onClose }) => 
       currentY += rowHeight;
     };
 
-    drawTotalRow("SUBTOTAL 12%", `$${subtotal.toFixed(2)}`);
+    drawTotalRow("SUBTOTAL 15%", `$${subtotal.toFixed(2)}`);
     drawTotalRow("SUBTOTAL 0%", "$0.00");
     drawTotalRow("SUBTOTAL NO OBJETO IVA", "$0.00");
     drawTotalRow("SUBTOTAL EXENTO IVA", "$0.00");
     drawTotalRow("SUBTOTAL SIN IMPUESTOS", `$${subtotal.toFixed(2)}`);
     drawTotalRow("DESCUENTO", "$0.00");
     drawTotalRow("ICE", "$0.00");
-    drawTotalRow("IVA 12%", `$${iva.toFixed(2)}`);
+    drawTotalRow("IVA 15%", `$${iva.toFixed(2)}`);
     drawTotalRow("PROPINA", "$0.00");
 
     doc.setFont("helvetica", "bold");

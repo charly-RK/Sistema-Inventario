@@ -13,7 +13,7 @@ interface StatsCardProps {
 function StatsCard({ title, value, change, changeType, icon, description }: StatsCardProps) {
   const changeColor = {
     positive: "text-success",
-    negative: "text-destructive", 
+    negative: "text-destructive",
     neutral: "text-muted-foreground"
   }[changeType]
 
@@ -51,12 +51,13 @@ interface StatsCardsProps {
     cambio: string;
   };
   stockBajo?: number;
+  valorInventario?: number;
 }
 
-export function StatsCards({ totalProductos = 0, ventasMes, stockBajo = 0 }: StatsCardsProps) {
+export function StatsCards({ totalProductos = 0, ventasMes, stockBajo = 0, valorInventario = 0 }: StatsCardsProps) {
   const cambioVentas = ventasMes?.cambio ? parseFloat(ventasMes.cambio) : 0;
   const cambioType = cambioVentas > 0 ? "positive" : cambioVentas < 0 ? "negative" : "neutral";
-  const cambioText = cambioVentas !== 0 
+  const cambioText = cambioVentas !== 0
     ? `${cambioVentas > 0 ? '+' : ''}${cambioVentas.toFixed(1)}% vs mes anterior`
     : "Sin cambios";
 
@@ -79,20 +80,20 @@ export function StatsCards({ totalProductos = 0, ventasMes, stockBajo = 0 }: Sta
         description={`${ventasMes?.transacciones || 0} transacciones`}
       />
       <StatsCard
+        title="Valor del Inventario"
+        value={`$${valorInventario.toLocaleString("es-ES", { minimumFractionDigits: 2 })}`}
+        change="Costo total estimado"
+        changeType="positive"
+        icon={<TrendingUp className="h-4 w-4" />}
+        description="Valor actual de productos"
+      />
+      <StatsCard
         title="Stock Bajo"
         value={stockBajo}
         change={`${stockBajo > 0 ? stockBajo + " productos" : "Sin alertas"}`}
         changeType={stockBajo > 0 ? "negative" : "neutral"}
         icon={<AlertTriangle className="h-4 w-4" />}
         description="Requiere reabastecimiento"
-      />
-      <StatsCard
-        title="Pedidos Pendientes"
-        value={ventasMes?.transacciones || 0}
-        change="Este mes"
-        changeType="neutral"
-        icon={<ShoppingCart className="h-4 w-4" />}
-        description="Transacciones registradas"
       />
     </div>
   )

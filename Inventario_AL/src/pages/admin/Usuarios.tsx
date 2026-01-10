@@ -6,18 +6,19 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, UserPlus, RefreshCw, Copy, Check, Trash, Shield, Search } from "lucide-react";
-import { 
-  obtenerUsuarios, 
-  crearUsuario, 
-  generarContraseña, 
-  type Usuario, 
-  type CrearUsuarioData, 
-  eliminarUsuario, 
+import {
+  obtenerUsuarios,
+  crearUsuario,
+  generarContraseña,
+  type Usuario,
+  type CrearUsuarioData,
+  eliminarUsuario,
   actualizarUsuario,
   obtenerRoles,
-  type Rol 
+  type Rol
 } from "@/services/usuarios";
 import ToastService from "@/services/toast";
 
@@ -39,7 +40,7 @@ export default function Usuarios() {
     nombre: "",
     correo: "",
     contraseña: "",
-    id_rol: 0, // Cambiado de tipo_usuario a id_rol
+    id_rol: 0,
   });
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export default function Usuarios() {
     try {
       const data = await obtenerRoles();
       setRoles(data);
-      
+
       // Establecer el primer rol como valor por defecto
       if (data.length > 0 && !nuevoUsuario.id_rol) {
         setNuevoUsuario(prev => ({ ...prev, id_rol: data[0].id_rol }));
@@ -113,13 +114,13 @@ export default function Usuarios() {
     return regex.test(nombre);
   };
 
-  // Correo 
+  // Validar correo
   const validarCorreo = (correo: string) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(correo);
   };
 
-  // Contraseña 
+  // Validar contraseña
   const validarContraseña = (contraseña: string) => {
     return contraseña.length >= 6;
   };
@@ -137,13 +138,13 @@ export default function Usuarios() {
       return;
     }
 
-    // Correo 
+    // Validar correo
     if (!validarCorreo(nuevoUsuario.correo)) {
       ToastService.warning("Ingrese un correo electrónico válido");
       return;
     }
 
-    // Contraseña segura
+    // Validar contraseña segura
     if (!validarContraseña(nuevoUsuario.contraseña)) {
       ToastService.warning("La contraseña debe tener al menos 6 caracteres");
       return;
@@ -216,7 +217,7 @@ export default function Usuarios() {
     }
   };
 
-  // ==== MODAL DE CONFIRMACIÓN ====
+  // Modal de confirmación de eliminación
   const abrirConfirmacionEliminar = (usuario: Usuario) => {
     setUsuarioAEliminar(usuario);
     setConfirmOpen(true);
@@ -383,72 +384,100 @@ export default function Usuarios() {
           <CardTitle>Lista de Usuarios</CardTitle>
           {searchTerm && (
             <CardDescription>
-              Mostrando {usuariosFiltrados.length} de {usuarios.length} usuarios
-              {searchTerm && ` para "${searchTerm}"`}
+              Mostrando resultados para "{searchTerm}"
             </CardDescription>
           )}
         </CardHeader>
         <CardContent>
           {loading && usuarios.length === 0 ? (
             <div className="text-center py-8 text-gray-500">Cargando usuarios...</div>
-          ) : usuariosFiltrados.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              {searchTerm ? `No se encontraron usuarios para "${searchTerm}"` : "No hay usuarios registrados"}
-            </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Correo</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Fecha Registro</TableHead>
-                  <TableHead>Rol</TableHead>
-                  <TableHead>Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {usuariosFiltrados.map((usuario) => (
-                  <TableRow key={usuario.id_usuario} className="hover:bg-muted/50">
-                    <TableCell className="font-medium">{usuario.nombre}</TableCell>
-                    <TableCell>{usuario.correo}</TableCell>
-                    <TableCell>{getEstadoBadge(usuario.estado)}</TableCell>
-                    <TableCell>{formatFecha(usuario.fecha_registro)}</TableCell>
-                    <TableCell>{getTipoUsuarioBadge(usuario.rol_nombre)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {/* Cambiar Rol */}
-                        <Select
-                          value={usuario.id_rol.toString()}
-                          onValueChange={(v) => handleCambiarRol(usuario.id_usuario, parseInt(v))}
-                        >
-                          <SelectTrigger className="w-[140px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {roles.map((rol) => (
-                              <SelectItem key={rol.id_rol} value={rol.id_rol.toString()}>
-                                {rol.nombre}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+            <Tabs defaultValue="administradores" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="administradores">
+                  Administradores ({usuariosFiltrados.filter(u => u.rol_nombre === 'administrador').length})
+                </TabsTrigger>
+                <TabsTrigger value="empleados">
+                  Empleados ({usuariosFiltrados.filter(u => u.rol_nombre === 'empleado').length})
+                </TabsTrigger>
+                <TabsTrigger value="clientes">
+                  Clientes ({usuariosFiltrados.filter(u => u.rol_nombre === 'cliente').length})
+                </TabsTrigger>
+              </TabsList>
 
-                        {/* Eliminar */}
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          title="Eliminar usuario"
-                          onClick={() => abrirConfirmacionEliminar(usuario)}
-                        >
-                          <Trash className="w-4 h-4" />
-                        </Button>
+              {['administradores', 'empleados', 'clientes'].map((tabValue) => {
+                const rolMap: Record<string, string> = {
+                  'administradores': 'administrador',
+                  'empleados': 'empleado',
+                  'clientes': 'cliente'
+                };
+                const usuariosTab = usuariosFiltrados.filter(u => u.rol_nombre === rolMap[tabValue]);
+
+                return (
+                  <TabsContent key={tabValue} value={tabValue}>
+                    {usuariosTab.length === 0 ? (
+                      <div className="text-center py-8 text-gray-500 border rounded-lg border-dashed">
+                        No hay {tabValue} {searchTerm ? 'que coincidan con la búsqueda' : 'registrados'}
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Nombre</TableHead>
+                            <TableHead>Correo</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead>Fecha Registro</TableHead>
+                            <TableHead>Rol</TableHead>
+                            <TableHead>Acciones</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {usuariosTab.map((usuario) => (
+                            <TableRow key={usuario.id_usuario} className="hover:bg-muted/50">
+                              <TableCell className="font-medium">{usuario.nombre}</TableCell>
+                              <TableCell>{usuario.correo}</TableCell>
+                              <TableCell>{getEstadoBadge(usuario.estado)}</TableCell>
+                              <TableCell>{formatFecha(usuario.fecha_registro)}</TableCell>
+                              <TableCell>{getTipoUsuarioBadge(usuario.rol_nombre)}</TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  {/* Cambiar Rol */}
+                                  <Select
+                                    value={usuario.id_rol.toString()}
+                                    onValueChange={(v) => handleCambiarRol(usuario.id_usuario, parseInt(v))}
+                                  >
+                                    <SelectTrigger className="w-[140px]">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {roles.map((rol) => (
+                                        <SelectItem key={rol.id_rol} value={rol.id_rol.toString()}>
+                                          {rol.nombre}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+
+                                  {/* Eliminar */}
+                                  <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    title="Eliminar usuario"
+                                    onClick={() => abrirConfirmacionEliminar(usuario)}
+                                  >
+                                    <Trash className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </TabsContent>
+                );
+              })}
+            </Tabs>
           )}
         </CardContent>
       </Card>

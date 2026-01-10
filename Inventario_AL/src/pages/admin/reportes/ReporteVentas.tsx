@@ -17,9 +17,17 @@ export default function ReporteVentas() {
   const [fechaDesde, setFechaDesde] = useState("");
   const [fechaHasta, setFechaHasta] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   useEffect(() => {
     cargarReporte();
   }, []);
+
+  // Resetear página cuando cambian los datos o se aplican filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [datos]);
 
   const cargarReporte = async () => {
     try {
@@ -106,6 +114,18 @@ export default function ReporteVentas() {
         return <Badge className="bg-yellow-100 text-yellow-800">Emitida</Badge>;
       default:
         return <Badge className="bg-gray-100 text-gray-800">{estado}</Badge>;
+    }
+  };
+
+  // Lógica de paginación
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = datos?.ventas.slice(indexOfFirstItem, indexOfLastItem) || [];
+  const totalPages = Math.ceil((datos?.ventas.length || 0) / itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
     }
   };
 
@@ -211,38 +231,70 @@ export default function ReporteVentas() {
           {loading ? (
             <div className="text-center py-8 text-muted-foreground">Cargando reporte...</div>
           ) : datos && datos.ventas.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Fecha</TableHead>
-                    <TableHead>Cliente</TableHead>
-                    <TableHead>Cédula/RUC</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Método Pago</TableHead>
-                    <TableHead>Vendedor</TableHead>
-                    <TableHead>Productos</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {datos.ventas.map((venta) => (
-                    <TableRow key={venta.id_factura_venta}>
-                      <TableCell className="font-medium">#{venta.id_factura_venta}</TableCell>
-                      <TableCell>{formatFecha(venta.fecha_emision)}</TableCell>
-                      <TableCell>{venta.cliente_nombre || "N/A"}</TableCell>
-                      <TableCell>{venta.cliente_cedula || "N/A"}</TableCell>
-                      <TableCell>${parseFloat(venta.total.toString()).toLocaleString("es-ES", { minimumFractionDigits: 2 })}</TableCell>
-                      <TableCell>{getEstadoBadge(venta.estado)}</TableCell>
-                      <TableCell>{venta.metodo_pago}</TableCell>
-                      <TableCell>{venta.vendedor}</TableCell>
-                      <TableCell>{venta.cantidad_productos}</TableCell>
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {/* <TableHead>ID</TableHead> */}
+                      <TableHead>Fecha</TableHead>
+                      <TableHead>Cliente</TableHead>
+                      <TableHead>Cédula/RUC</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Método Pago</TableHead>
+                      <TableHead>Vendedor</TableHead>
+                      <TableHead>Productos</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {currentItems.map((venta) => (
+                      <TableRow key={venta.id_factura_venta}>
+                        {/* <TableCell className="font-medium">#{venta.id_factura_venta}</TableCell> */}
+                        <TableCell>{formatFecha(venta.fecha_emision)}</TableCell>
+                        <TableCell>{venta.cliente_nombre || "N/A"}</TableCell>
+                        <TableCell>{venta.cliente_cedula || "N/A"}</TableCell>
+                        <TableCell>${parseFloat(venta.total.toString()).toLocaleString("es-ES", { minimumFractionDigits: 2 })}</TableCell>
+                        <TableCell>{getEstadoBadge(venta.estado)}</TableCell>
+                        <TableCell>{venta.metodo_pago}</TableCell>
+                        <TableCell>{venta.vendedor}</TableCell>
+                        <TableCell>{venta.cantidad_productos}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <div className="text-sm text-gray-500">
+                    Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, datos.ventas.length)} de {datos.ventas.length} registros
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Anterior
+                    </Button>
+                    <div className="flex items-center px-2">
+                      Página {currentPage} de {totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Siguiente
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="text-center py-8 text-muted-foreground">No hay ventas para mostrar</div>
           )}

@@ -152,10 +152,6 @@ npm run lint       # Linter
 ```
 
 
-## 📄 Licencia
-
-Este proyecto es privado .
-
 ## ✉️ Contacto
 
 Proyecto desarrollado por RisK - Keep

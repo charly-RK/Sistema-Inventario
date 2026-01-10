@@ -19,9 +19,17 @@ export default function ReporteMovimientos() {
   const [fechaHasta, setFechaHasta] = useState("");
   const [tipoMovimiento, setTipoMovimiento] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   useEffect(() => {
     cargarReporte();
   }, []);
+
+  // Resetear página cuando cambian los datos o se aplican filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [datos]);
 
   const cargarReporte = async () => {
     try {
@@ -114,6 +122,18 @@ export default function ReporteMovimientos() {
         {tipo.toUpperCase()}
       </Badge>
     );
+  };
+
+  // Lógica de paginación
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = datos?.movimientos.slice(indexOfFirstItem, indexOfLastItem) || [];
+  const totalPages = Math.ceil((datos?.movimientos.length || 0) / itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
   };
 
   return (
@@ -226,39 +246,71 @@ export default function ReporteMovimientos() {
           {loading ? (
             <div className="text-center py-8 text-muted-foreground">Cargando reporte...</div>
           ) : datos && datos.movimientos.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Fecha</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Producto</TableHead>
-                    <TableHead>Cantidad</TableHead>
-                    <TableHead>Usuario</TableHead>
-                    <TableHead>Observaciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {datos.movimientos.map((movimiento) => (
-                    <TableRow key={movimiento.id_movimiento}>
-                      <TableCell>{formatFecha(movimiento.fecha)}</TableCell>
-                      <TableCell>{getTipoBadge(movimiento.tipo_movimiento)}</TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{movimiento.producto}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {movimiento.marca} {movimiento.modelo}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-semibold">{movimiento.cantidad}</TableCell>
-                      <TableCell>{movimiento.usuario || "N/A"}</TableCell>
-                      <TableCell className="max-w-xs truncate">{movimiento.observaciones || "N/A"}</TableCell>
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Fecha</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Producto</TableHead>
+                      <TableHead>Cantidad</TableHead>
+                      <TableHead>Usuario</TableHead>
+                      <TableHead>Observaciones</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {currentItems.map((movimiento) => (
+                      <TableRow key={movimiento.id_movimiento}>
+                        <TableCell>{formatFecha(movimiento.fecha)}</TableCell>
+                        <TableCell>{getTipoBadge(movimiento.tipo_movimiento)}</TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{movimiento.producto}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {movimiento.marca} {movimiento.modelo}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-semibold">{movimiento.cantidad}</TableCell>
+                        <TableCell>{movimiento.usuario || "N/A"}</TableCell>
+                        <TableCell className="max-w-xs truncate">{movimiento.observaciones || "N/A"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <div className="text-sm text-gray-500">
+                    Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, datos.movimientos.length)} de {datos.movimientos.length} registros
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Anterior
+                    </Button>
+                    <div className="flex items-center px-2">
+                      Página {currentPage} de {totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Siguiente
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="text-center py-8 text-muted-foreground">No hay movimientos para mostrar</div>
           )}

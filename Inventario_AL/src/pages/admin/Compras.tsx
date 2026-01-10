@@ -178,8 +178,8 @@ export default function Compras() {
         } else if (respProductos && typeof respProductos === 'object') {
           if (Array.isArray(respProductos.productos)) {
             productosRaw = respProductos.productos;
-          } else if (Array.isArray(respProductos.data)) {
-            productosRaw = respProductos.data;
+          } else if (Array.isArray((respProductos as any).data)) {
+            productosRaw = (respProductos as any).data;
           } else if (Array.isArray((respProductos as any).productos)) {
             productosRaw = (respProductos as any).productos;
           }
@@ -228,36 +228,29 @@ export default function Compras() {
 
   const handleRegistrarCompra = async (data: Compra) => {
     if (!usuarioActual) {
-      alert("No se pudo identificar al usuario.");
-      return;
+      throw new Error("No se pudo identificar al usuario.");
     }
 
-    try {
-      // Validar la compra antes de enviar
-      const validacion = validarCompra(data);
-      if (!validacion.esValida) {
-        alert(`Errores de validación:\n${validacion.errores.join('\n')}`);
-        return;
-      }
+    // Validar la compra antes de enviar
+    const validacion = validarCompra(data);
+    if (!validacion.esValida) {
+      throw new Error(`Errores de validación:\n${validacion.errores.join('\n')}`);
+    }
 
-      const compraCompleta: Compra = {
-        ...data,
-        id_usuario: usuarioActual.id_usuario
-      };
+    const compraCompleta: Compra = {
+      ...data,
+      id_usuario: usuarioActual.id_usuario
+    };
 
-      const response: ApiResponse<{ id_factura_compra: number; total: number; id_bodega_destino?: number }> =
-        await crearCompra(compraCompleta);
+    const response: ApiResponse<{ id_factura_compra: number; total: number; id_bodega_destino?: number }> =
+      await crearCompra(compraCompleta);
 
-      if (response.success) {
-        setModalOpen(false);
-        await cargarFacturas();
-        await cargarEstadisticas();
-        alert(`Compra registrada exitosamente. Factura #${response.data.id_factura_compra}`);
-      } else {
-        alert("Error al registrar la compra: " + response.message);
-      }
-    } catch (error: any) {
-      alert(`Error al registrar la compra: ${error.message}`);
+    if (response.success || response.message?.includes('exitosamente')) {
+      // El componente FormCompras se encarga de mostrar el toast de éxito y cerrar el modal
+      await cargarFacturas();
+      await cargarEstadisticas();
+    } else {
+      throw new Error(response.message || "Error al registrar la compra");
     }
   };
 

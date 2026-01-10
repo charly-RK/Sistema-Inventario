@@ -7,7 +7,7 @@ const registro = async (req, res) => {
   try {
     const userExist = await pool.query('SELECT * FROM usuarios WHERE correo = $1', [correo]);
     if (userExist.rows.length > 0) {
-      console.log(`Intento de registro con correo ya existente: ${correo}`);
+
       return res.status(400).json({ success: false, message: 'Usuario ya registrado' });
     }
 
@@ -27,7 +27,7 @@ const registro = async (req, res) => {
       [nombre, correo, hashPassword, id_rol, telefono, direccion]
     );
 
-    console.log(`Usuario registrado: ${newUser.rows[0].correo} (ID: ${newUser.rows[0].id_usuario})`);
+
 
     return res.status(201).json({
       success: true,
@@ -52,9 +52,9 @@ const login = async (req, res) => {
        WHERE u.correo = $1`,
       [correo]
     );
-    
+
     if (userResult.rows.length === 0) {
-      console.log(`Intento de login con usuario no encontrado: ${correo}`);
+
       return res.status(401).json({ success: false, message: 'Usuario no encontrado' });
     }
 
@@ -62,9 +62,9 @@ const login = async (req, res) => {
 
     // Verificar si el usuario está activo
     if (!user.estado) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Usuario desactivado. Contacta al administrador.' 
+      return res.status(401).json({
+        success: false,
+        message: 'Usuario desactivado. Contacta al administrador.'
       });
     }
 
@@ -88,7 +88,7 @@ const login = async (req, res) => {
           'UPDATE usuarios SET intentos_fallidos = $1, bloqueo_hasta = $2 WHERE id_usuario = $3',
           [nuevosIntentos, bloqueoHasta, user.id_usuario]
         );
-        console.log(`Usuario bloqueado temporalmente: ${correo}`);
+
         return res.status(423).json({
           success: false,
           message: 'Demasiados intentos fallidos. Inténtalo de nuevo en 10 minutos.',
@@ -113,20 +113,20 @@ const login = async (req, res) => {
 
     // Generar token con más información
     const token = jwt.sign(
-      { 
-        id: user.id_usuario, 
+      {
+        id: user.id_usuario,
         rol: user.rol_nombre,
-        permisos: user.permisos 
-      }, 
-      process.env.JWT_SECRET, 
+        permisos: user.permisos
+      },
+      process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
 
-    console.log(`Login exitoso: ${correo} (Rol: ${user.rol_nombre})`);
-    
+
+
     // Remover contraseña del objeto de respuesta
     const { contraseña: _, ...usuarioSinPassword } = user;
-    
+
     return res.json({
       success: true,
       message: 'Login exitoso',

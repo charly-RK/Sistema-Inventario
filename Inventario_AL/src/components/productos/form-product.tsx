@@ -569,7 +569,7 @@ export default function FormProductos({
             {errores.precio && <p className="text-red-500 text-xs mt-1">{errores.precio}</p>}
           </div>
           
-          <div>
+          {/* <div>
             <Label htmlFor="cantidad_disponible">
               {productoSeleccionado ? "Stock Actual" : "Stock Inicial"}
             </Label>
@@ -591,7 +591,7 @@ export default function FormProductos({
                 ? "El stock se actualiza automáticamente con compras" 
                 : "Stock inicial del producto"}
             </p>
-          </div>
+          </div> */}
 
           <div>
             <Label htmlFor="stock_minimo">Stock Mínimo</Label>
