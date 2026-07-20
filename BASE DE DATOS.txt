@@ -28,8 +28,6 @@ CREATE TABLE usuarios (
 );
 
 
--- Agregar las columnas faltantes a la tabla usuarios
-
 ALTER TABLE usuarios
 ADD COLUMN cedula_ruc VARCHAR(20) UNIQUE;
 ADD COLUMN telefono VARCHAR(20),
@@ -317,7 +315,7 @@ CREATE TABLE configuracion_admin (
 );
 
 -- ============================================================
--- (NUEVO) MOVIMIENTOS INVENTARIO — MOVIDO AL FINAL
+--  MOVIMIENTOS INVENTARIO — MOVIDO AL FINAL
 -- ============================================================
 CREATE TABLE movimientos_inventario (
     id_movimiento SERIAL PRIMARY KEY,
@@ -627,7 +625,7 @@ FOR EACH ROW
 EXECUTE FUNCTION verificar_stock_bajo();
 
 
--- Ejecuta esto en tu base de datos PostgreSQL
+
 INSERT INTO roles (nombre, descripcion, permisos) VALUES 
 ('administrador', 'Administrador del sistema con todos los permisos', '{"usuarios": ["crear", "leer", "actualizar", "eliminar"], "productos": ["crear", "leer", "actualizar", "eliminar"], "ventas": ["crear", "leer", "actualizar", "eliminar"], "reportes": ["leer"]}'),
 ('empleado', 'Empleado con permisos limitados', '{"productos": ["leer", "actualizar"], "ventas": ["crear", "leer"]}'),
