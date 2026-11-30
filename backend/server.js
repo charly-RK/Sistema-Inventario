@@ -84,8 +84,12 @@ app.use('/api/historial', historialRoutes);
 // Servir archivos estáticos de /uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+// Auto-verificacion y migracion de base de datos
+const { verificarYMigrarBaseDatos } = require('./config/dbAutoMigrate');
+
 // Puerto
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
     console.log(`Servidor corriendo en puerto ${PORT}`);
+    await verificarYMigrarBaseDatos();
 });

@@ -1,157 +1,147 @@
-# Sistema de Inventario y Stock - RK
+# Sistema de Inventario y Stock
 
-Sistema de gestión de inventario y stock desarrollado con React y Node.js.
+A fullstack enterprise inventory, warehouse, and sales management system developed with Node.js, Express, PostgreSQL, React 18, and TypeScript.
 
-## 📋 Descripción
+---
 
-Sistema completo para la gestión de inventario que incluye:
-- Backend API REST con Node.js/Express
-- Frontend web con React + TypeScript + Vite
-- Gestión de productos, categorías y stock
-- Control de usuarios y roles
-- Sistema de autenticación con JWT
-- Interfaz moderna con Shadcn/UI y TailwindCSS
+## Key Features
 
-## 🚀 Tecnologías
+- **Multi-Warehouse Inventory**: Stock tracking across central storage, transit hubs, and retail display vitrines.
+- **Inter-Warehouse Transfers**: Atomic inventory movement managed via PostgreSQL stored procedures with immutable audit logging (Kardex).
+- **Sales & Credit Processing**: Cash, wire transfer, card, and installment-based credit sales with automatic schedule calculations.
+- **Supplier Purchasing**: Inbound invoice registration, cost tracking, and stock increment workflows.
+- **Automated Stock Alerts**: Real-time low-stock triggers delivering notifications directly to administrative dashboards.
+- **Customer Storefront**: Online catalog, shopping cart, and customer order workflows.
+- **Role-Based Access Control**: Granular permission boundaries for Administrators, Employees, and Customers.
+- **Security Protections**: BCRYPT password encryption, JWT authorization, brute-force login throttling, and client-side storage encryption.
+
+---
+
+## Technology Stack
 
 ### Backend
-- **Node.js** + **Express.js**
-- **PostgreSQL** (Base de datos)
-- **JWT** (Autenticación)
-- **Bcrypt** (Encriptación de contraseñas)
-- **Multer** (Manejo de archivos)
-- **Nodemailer** (Envío de correos)
+- **Runtime**: Node.js 18+ / 20+
+- **Framework**: Express.js 5.x
+- **Database**: PostgreSQL 12+ (Connection pool via `pg`)
+- **Authentication**: JWT (`jsonwebtoken`) and BCRYPT (`bcrypt`)
+- **File Uploads**: Multer
+- **Email Service**: Nodemailer
 
 ### Frontend
-- **React 18** + **TypeScript**
-- **Vite** (Build tool)
-- **TailwindCSS** (Estilos)
-- **Shadcn/UI** (Componentes UI)
-- **React Router** (Navegación)
-- **TanStack Query** (Gestión de estado)
-- **React Hook Form** + **Zod** (Formularios y validación)
-- **Axios** (Peticiones HTTP)
-- **Recharts** (Gráficos)
-- **jsPDF** (Generación de PDFs)
+- **Framework**: React 18 + TypeScript
+- **Tooling**: Vite
+- **Styling**: Tailwind CSS
+- **UI Components**: Radix UI (shadcn/ui primitives), Lucide React
+- **State & Data**: TanStack Query (React Query)
+- **Reporting & Exports**: jsPDF, jsPDF-AutoTable, XLSX
 
-## 📦 Instalación
+---
 
-### Backend
+## Getting Started
 
-1. Navega a la carpeta del backend:
+### Prerequisites
+
+- Node.js 18 or higher with npm.
+- PostgreSQL 12 or higher installed and running.
+
+### 1. Database Setup
+
+The backend features **automated database migration on startup**. You can choose any of the following approaches:
+
+- **Option A - Automatic on Backend Start**:
+  Configure your `.env` in `backend/` and start the server (`npm run dev`). If tables are not detected in PostgreSQL, `BaseDatos/schema.sql` is applied automatically.
+
+- **Option B - Dedicated npm Script**:
+  Run the initialization runner which ensures the database exists and applies the schema:
+  ```bash
+  cd backend
+  npm run db:init
+  ```
+
+- **Option C - Direct psql CLI**:
+  ```bash
+  # 1. Create the database
+  psql -U postgres -f BaseDatos/init_database.sql
+
+  # 2. Run the schema and seed data
+  psql -U postgres -d inventario3 -f BaseDatos/schema.sql
+  ```
+
+### 2. Backend Setup
+
 ```bash
 cd backend
-```
 
-2. Instala las dependencias:
-```bash
+# Copy environment configuration
+cp .env.example .env
+
+# Edit .env with your PostgreSQL credentials
+# DB_HOST=localhost
+# DB_USER=postgres
+# DB_PASSWORD=your_password
+# DB_NAME=inventario3
+# DB_PORT=5432
+# JWT_SECRET=your_secure_secret_key
+
+# Install dependencies
 npm install
-```
 
-3. Configura las variables de entorno:
-   - Copia el archivo `.env.example` a `.env`
-   - Configura tus credenciales de base de datos PostgreSQL
-
-4. Inicia el servidor:
-```bash
-node server.js
-```
-
-### Frontend
-
-1. Navega a la carpeta del frontend:
-```bash
-cd Inventario_AL
-```
-
-2. Instala las dependencias:
-```bash
-npm install
-```
-
-3. Configura las variables de entorno:
-   - Crea un archivo `.env` con la URL del backend
-
-4. Inicia el servidor de desarrollo:
-```bash
+# Start development server
 npm run dev
 ```
 
-5. Para producción:
+The API server will listen on `http://localhost:5000`.
+
+### 3. Frontend Setup
+
 ```bash
-npm run build
-npm run preview
+cd frontend
+
+# Copy environment configuration
+cp .env.example .env
+
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
 ```
 
-## 📁 Estructura del Proyecto
+The frontend application will be accessible at `http://localhost:8080`.
+
+---
+
+## Default Credentials
+
+The database seed provides default accounts for testing:
+
+| Role          | Email                  | Password    | Access Level             |
+|---------------|------------------------|-------------|--------------------------|
+| Administrator | admin@inventario.local | password123 | Full system privileges   |
+
+---
+
+## Project Structure
 
 ```
-API/
-├── backend/              # API REST (Node.js + Express)
-│   ├── config/          # Configuración de BD
-│   ├── controllers/     # Lógica de negocio
-│   ├── middlewares/     # Autenticación y validación
-│   ├── models/          # Modelos de datos
-│   ├── routes/          # Endpoints de la API
-│   ├── utils/           # Funciones auxiliares
-│   ├── uploads/         # Archivos subidos
-│   └── server.js        # Punto de entrada
-├── Inventario_AL/       # Frontend (React + Vite)
-│   ├── src/
-│   │   ├── components/  # Componentes reutilizables
-│   │   ├── pages/       # Páginas de la aplicación
-│   │   ├── hooks/       # Custom hooks
-│   │   ├── lib/         # Utilidades
-│   │   └── App.tsx      # Componente principal
-│   ├── public/          # Archivos estáticos
-│   └── index.html       # HTML principal
-└── README.md
+Sistema-Inventario/
+|-- BaseDatos/           # PostgreSQL initialization and complete schema DDL
+|-- backend/             # Express API server, controllers, models, and routes
+|-- frontend/            # React + TypeScript single page application
+|-- docs/                # Technical architecture guide and specifications
+|-- .env.example         # Root environment variables template
+|-- .gitignore           # Git ignore rules
+`-- README.md            # Project documentation
 ```
 
-## 🔐 Variables de Entorno
+---
 
-### Backend (`backend/.env`)
+## Technical Documentation
 
-```env
-DB_HOST=localhost
-DB_USER=tu_usuario
-DB_PASSWORD=tu_contraseña
-DB_NAME=inventario_db
-DB_PORT=5432
-PORT=3000
-JWT_SECRET=tu_secreto_super_seguro
-JWT_EXPIRES_IN=24h
-NODE_ENV=development
-```
+For in-depth details on system design, database schemas, stored procedures, and security safeguards, see [docs/architecture.md](docs/architecture.md).
 
-### Frontend (`Inventario_AL/.env`)
+---
 
-```env
-VITE_API_URL=http://localhost:3000
-```
+## License
 
-## 📝 Documentación
-
-- [Especificación de Casos de Uso](Especificación%20de%20Casos%20de%20Uso%20CQ-7208.pdf)
-- [Historias de Usuario](Historias%20de%20usuario,%20tecnicas,%20P.pdf)
-- [Formato IEEE 830](plantilla_formato_ieee830%20CQ-7208.pdf)
-
-## 🔧 Scripts Disponibles
-
-### Backend
-```bash
-npm start          # Inicia el servidor
-```
-
-### Frontend
-```bash
-npm run dev        # Servidor de desarrollo
-npm run build      # Build de producción
-npm run preview    # Preview del build
-npm run lint       # Linter
-```
-
-
-## ✉️ Contacto
-
-Proyecto desarrollado por RisK - Keep
+This project is open-source and distributed under the MIT License.
